@@ -210,6 +210,7 @@ internal partial class LogParser
                 ["Physical device in"] = PhysicalDeviceFound(),
                 ["Found vulkan-compatible GPU:"] = VulkanDeviceFound(),
                 ["Renderer initialized on device"] = RenderDeviceInitialized(),
+                ["RSX: Configured GPU"] = VulkanFallbackDeviceName(),
                 ["RSX: Failed to compile shader"] = FailedToCompileShader(),
                 ["RSX: Compilation failed"] = ShaderCompilationFailed(),
                 ["RSX: Linkage failed"] = ShaderLinkageFailed(),
@@ -371,7 +372,7 @@ internal partial class LogParser
             "vulkan_gpu", "d3d_gpu",
             "driver_version", "driver_manuf",
             "driver_manuf_new", "driver_version_new",
-            "vulkan_found_device", "vulkan_compatible_device_name",
+            "vulkan_found_device", "vulkan_failed_device_name", "vulkan_compatible_device_name",
             "vulkan_gpu", "vulkan_driver_version_raw",
             "compat_database_path",
             "selected_config_mode", "applied_config_type", "applied_config_path"

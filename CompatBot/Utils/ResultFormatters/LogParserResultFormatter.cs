@@ -580,12 +580,14 @@ internal static partial class LogParserResult
         }
         items["gpu_info"] = StripOpenGlMaker(items["gpu_info"]);
 
+        Dictionary<string, string> memoryMaps = [];
         if (multiItems["gpu_memory_info"] is { Length: > 0 } memoryInfo)
         {
-            var memoryMaps = memoryInfo
+            var memoryHeaps = memoryInfo
                 .Select(s => s.Split(" of "))
-                .Where(i => i is { Length: 2 })
-                .ToDictionary(i => i[1], i => i[0]);
+                .Where(i => i is { Length: 2 });
+            foreach (var i in memoryHeaps)
+                memoryMaps[i[1]] = i[0];
             foreach (var (key, value) in memoryMaps)
             {
                 var itemKey = key switch
