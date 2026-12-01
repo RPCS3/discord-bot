@@ -308,6 +308,8 @@ internal partial class LogParser
     private static partial Regex VulkanDeviceFound();
     [GeneratedRegex(@"Renderer initialized on device '(?<vulkan_initialized_device>.+)'\r?$", DefaultOptions)]
     private static partial Regex RenderDeviceInitialized();
+    [GeneratedRegex(@"RSX: Configured GPU '(?<vulkan_failed_device_name>.*)' not found\. Falling back to (?<vulkan_fallback_device>'(?<vulkan_found_device>.+)')\r?$", DefaultOptions)]
+    private static partial Regex VulkanFallbackDeviceName();
     [GeneratedRegex(@"RSX: Failed to compile shader: ERROR: (?<shader_compile_error>[^\r\n]+?)\r?$", DefaultOptions)]
     private static partial Regex FailedToCompileShader();
     [GeneratedRegex(@"RSX: Compilation failed: ERROR: (?<shader_compile_error>[^\r\n]+?)\r?$", DefaultOptions)]

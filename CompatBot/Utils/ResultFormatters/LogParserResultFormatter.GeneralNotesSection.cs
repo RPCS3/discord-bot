@@ -304,7 +304,7 @@ internal static partial class LogParserResult
                 oglVersion = glslVersion;
         }
 
-        if (oglVersion != null)
+        if (oglVersion is not null)
         {
             if (oglVersion < MinimumOpenGLVersion)
             {
@@ -326,7 +326,7 @@ internal static partial class LogParserResult
         }
             
         var gpuInfo = items["gpu_info"] ?? items["discrete_gpu_info"];
-        if (supportedGpu && !string.IsNullOrEmpty(gpuInfo))
+        if (supportedGpu && gpuInfo is {Length: >0})
         {
             if (IntelGpuModel().Match(gpuInfo) is {Success: true} intelMatch)
             {
@@ -334,7 +334,7 @@ internal static partial class LogParserResult
                 var modelNumber = intelMatch.Groups["gpu_model_number"].Value;
                 if (modelNumber is null or "" && family.Split(' ', 2, StringSplitOptions.TrimEntries) is [string fp, string mp])
                     (family, modelNumber) = (fp, mp);
-                if (!string.IsNullOrEmpty(modelNumber) && modelNumber.StartsWith('P'))
+                if (modelNumber is ['P', ..])
                     modelNumber = modelNumber[1..];
                 _ = int.TryParse(modelNumber, out var modelNumberInt);
                 if (family is "" or "UHD" or "Iris Plus" or "Iris Xe" || modelNumberInt is > 500 and < 1000)
@@ -413,8 +413,11 @@ internal static partial class LogParserResult
         {
             notes.Add("⚠️ Descriptor pool fragmentation error may indicate insufficient VRAM size or driver issues.");
         }
+        
+        if (items["vulkan_failed_device_name"] is {Length: >0} failedGpuName)
+            notes.Add($"⚠️ Configured GPU `{failedGpuName}` has failed to initialize. This may indicate old configuration or broken drivers.");
 
-        if (!string.IsNullOrEmpty(items["enqueue_buffer_error"])
+        if (items["enqueue_buffer_error"] is {Length: >0}
             && state.ValueHitStats.TryGetValue("enqueue_buffer_error", out var enqueueBufferErrorCount)
             && enqueueBufferErrorCount > 100)
         {
@@ -424,7 +427,7 @@ internal static partial class LogParserResult
                 notes.Add("⚠️ Audio backend issues detected; check for high audio driver/sink latency");
         }
 
-        if (!string.IsNullOrEmpty(items["patch_error_file"])) 
+        if (items["patch_error_file"] is {Length: >0}) 
             notes.Add($"⚠️ Failed to load `patch.yml`, check syntax around line {items["patch_error_line"]} column {items["patch_error_column"]}");
 
         var prxPatches = GetPatches(multiItems["prx_patch"], true);
@@ -435,20 +438,20 @@ internal static partial class LogParserResult
         if (ppuPatches.Count > 0 || spuPatches.Count > 0 || ovlPatches.Count > 0 || prxPatches.Count > 0)
         {
             var patchCount = "";
-            if (ppuPatches.Count != 0)
+            if (ppuPatches.Count > 0)
                 patchCount += "PPU: " + string.Join('/', ppuPatches.Values) + ", ";
-            if (ovlPatches.Count != 0)
+            if (ovlPatches.Count > 0)
                 patchCount += "OVL: " + string.Join('/', ovlPatches.Values) + ", ";
-            if (spuPatches.Count != 0)
+            if (spuPatches.Count > 0)
                 patchCount += "SPU: " + string.Join('/', spuPatches.Values) + ", ";
-            if (prxPatches.Count != 0)
+            if (prxPatches.Count > 0)
                 patchCount += "PRX: " + string.Join('/', prxPatches.Values) + ", ";
             notes.Add($"ℹ️ Game-specific patches were applied ({patchCount.TrimEnd(',', ' ')})");
         }
         var mlaaHashes = KnownMlaaSpuHashes.Intersect(allSpuPatches.Keys).ToList();
-        if (mlaaHashes.Count != 0)
+        if (mlaaHashes.Count > 0)
         {
-            if (mlaaHashes.Any(h => allSpuPatches[h] != 0))
+            if (mlaaHashes.Any(h => allSpuPatches[h] > 0))
                 notes.Add("ℹ️ MLAA patch was applied");
             else
                 notes.Add("ℹ️ This game has MLAA disable patch");
