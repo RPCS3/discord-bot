@@ -237,7 +237,7 @@ internal static partial class DiscordInviteFilter
             var after = DateTime.UtcNow - Config.ModerationBacklogThresholdInHours;
             foreach (var channel in guild.Channels.Values.Where(ch => !ch.IsCategory && ch.Type != DiscordChannelType.Voice))
             {
-                var permissions = channel.PermissionsFor(botMember);
+                var permissions = await channel.GetPermissionsForMemberAsync(botMember).ConfigureAwait(false);
                 if (!permissions.HasPermission(DiscordPermission.ReadMessageHistory))
                 {
                     Config.Log.Warn($"No permissions to read message history in #{channel.Name}");

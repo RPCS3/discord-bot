@@ -432,15 +432,16 @@ internal sealed class Vision
                  || str.StartsWith("that")
                  || str.StartsWith("last")
                  || str.StartsWith("previous")
-                 || str.StartsWith("^"))
+                 || str.StartsWith('^'))
                 && await ctx.Client.GetMemberAsync(ctx.Guild, ctx.Client.CurrentUser).ConfigureAwait(false) is {} member
-                && ctx.Channel.PermissionsFor(member).HasPermission(DiscordPermission.ReadMessageHistory))
+                && await ctx.Channel.GetPermissionsForMemberAsync(member).ConfigureAwait(false) is var botPerms
+                && botPerms.HasPermission(DiscordPermission.ReadMessageHistory))
                 try
                 {
                     var previousMessages = (await ctx.Channel.GetMessagesBeforeCachedAsync(tctx.Message.Id, 10).ConfigureAwait(false))!;
                     imageUrl = (
                         from m in previousMessages
-                        where m.Attachments?.Count > 0
+                        where m.Attachments.Count > 0
                         from url in GetImageAttachments(m)
                         select url
                     ).FirstOrDefault();
@@ -448,7 +449,7 @@ internal sealed class Vision
                     {
                         var selectedUrl = (
                             from m in previousMessages
-                            where m.Embeds?.Count > 0
+                            where m.Embeds.Count > 0
                             from e in m.Embeds
                             let url = e.Image?.Url ?? e.Image?.ProxyUrl ?? e.Thumbnail?.Url ?? e.Thumbnail?.ProxyUrl
                             select url

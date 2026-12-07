@@ -1,4 +1,4 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-resolute AS base
+FROM mcr.microsoft.com/dotnet/sdk:11.0-resolute AS base
 
 # Native libgdiplus dependencies
 RUN apt-get update

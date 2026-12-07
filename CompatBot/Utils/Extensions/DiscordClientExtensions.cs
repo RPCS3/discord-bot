@@ -94,7 +94,12 @@ public static class DiscordClientExtensions
         {
             var isDm = message.Channel?.IsPrivate ?? true;
             showBoth ??= isDm;
-            var canReact = isDm || (message.Channel?.PermissionsFor(message.Channel.Guild.CurrentMember).HasPermission(DiscordPermission.AddReactions) ?? false);
+            var canReact = isDm;
+            if (!canReact && message.Channel?.Guild.CurrentMember is {} botMember)
+            {
+                var botPerms = await message.Channel.GetPermissionsForMemberAsync(botMember).ConfigureAwait(false);
+                canReact = botPerms.HasPermission(DiscordPermission.AddReactions);
+            }
             if (canReact)
                 await message.CreateReactionAsync(emoji).ConfigureAwait(false);
             if ((!canReact || showBoth.Value) && !string.IsNullOrEmpty(fallbackMessage) && message.Channel is not null)
