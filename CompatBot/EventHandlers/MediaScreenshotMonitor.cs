@@ -18,16 +18,16 @@ internal sealed class MediaScreenshotMonitor
     public DiscordClient Client { get; internal set; } = null!;
     public static int MaxQueueLength { get; private set; }
 
-    public async Task OnMessageCreated(DiscordClient client, MessageCreatedEventArgs evt)
+    public Task OnMessageCreated(DiscordClient client, MessageCreatedEventArgs evt)
+        => OnMessage(client, evt.Message);
+
+    public Task OnMessageUpdated(DiscordClient client, MessageUpdatedEventArgs evt)
+        => OnMessage(client, evt.Message);
+
+    private async Task OnMessage(DiscordClient client, DiscordMessage message)
     {
         if (!OcrProvider.IsAvailable)
             return;
-        
-        if (evt.Message is not {} message)
-            return;
-
-//        if (!Config.Moderation.OcrChannels.Contains(evt.Channel.Id))
-//            return;
 
         if (message.Author.IsBotSafeCheck())
             return;
@@ -37,12 +37,13 @@ internal sealed class MediaScreenshotMonitor
             return;
 #endif
 
-        EnqueueOcrTask(evt.Message);
+        EnqueueOcrTask(message);
     }
 
+    
     public static void EnqueueOcrTask(DiscordMessage message)
     {
-        if (!message.Attachments.Any() && !message.Embeds.Any())
+        if (message is { Attachments: [], Embeds: [] })
             return;
 
         var images = Vision.GetImageAttachments(message)
