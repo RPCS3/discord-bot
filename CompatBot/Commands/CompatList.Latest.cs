@@ -140,7 +140,8 @@ internal static partial class CompatList
                 if (botMember is null)
                     return;
 
-                if (!compatChannel.PermissionsFor(botMember).HasPermission(DiscordPermission.SendMessages))
+                var botPerms = await compatChannel.GetPermissionsForMemberAsync(botMember).ConfigureAwait(false);
+                if (!botPerms.HasPermission(DiscordPermission.SendMessages))
                 {
                     NewBuildsMonitor.Reset();
                     return;

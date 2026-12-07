@@ -240,9 +240,12 @@ internal static class Starbucks
 
     private static async ValueTask CheckGameFansAsync(DiscordClient client, DiscordChannel channel, DiscordMessage message)
     {
-        var bot = await client.GetMemberAsync(channel.Guild, client.CurrentUser).ConfigureAwait(false);
+        if (await client.GetMemberAsync(channel.Guild, client.CurrentUser).ConfigureAwait(false) is not {} bot)
+            return;
+        
         var ch = channel.IsPrivate ? channel.Users.FirstOrDefault(u => u.Id != client.CurrentUser.Id)?.Username + "'s DM" : "#" + channel.Name;
-        if (!channel.PermissionsFor(bot).HasPermission(DiscordPermission.AddReactions))
+        var botPerms = await channel.GetPermissionsForMemberAsync(bot).ConfigureAwait(false);
+        if (!botPerms.HasPermission(DiscordPermission.AddReactions))
         {
             Config.Log.Debug($"No permissions to react in {ch}");
             return;
