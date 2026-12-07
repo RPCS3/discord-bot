@@ -283,6 +283,7 @@ internal static class Program
                         [
                             GlobalMessageCache.OnMessageUpdated,
                             EmpathySimulationHandler.OnMessageUpdated,
+                            mediaScreenshotMonitor.OnMessageUpdated,
                         ]
                     ).OnEvent);
                     config.HandleMessageDeleted(MultiEventHandlerWrapper<MessageDeletedEventArgs>.CreateUnordered([
@@ -404,7 +405,9 @@ internal static class Program
                 var latency = client.GetConnectionLatency(Config.BotGuildId);
                 if (latency.TotalSeconds > 1)
                     Config.Log.Warn($"High ping detected: {latency}");
-                await Task.Delay(TimeSpan.FromMinutes(1), Config.Cts.Token).ContinueWith(_ => {/* in case it was cancelled */}, TaskScheduler.Default).ConfigureAwait(false);
+                await Task.Delay(TimeSpan.FromMinutes(1), Config.Cts.Token)
+                    .ContinueWith(_ => {/* in case it was cancelled */}, TaskScheduler.Default)
+                    .ConfigureAwait(false);
             }
             await backgroundTasks.ConfigureAwait(false);
         }
