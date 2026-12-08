@@ -324,6 +324,8 @@ internal static class ContentFilter
         => context is { Length: >0 }
            && trigger.ValidatingRegex is { Length: >0 } pattern
            && Regex.Match(context, pattern, RegexOptions.IgnoreCase | RegexOptions.Multiline) is { Success: true, Groups.Count: > 0 } m
-            ? m.Groups[0].Value.Trim(256)
+            ? m.Groups[0].Value.Trim(256) is {Length: >0} scope
+                ? scope
+                : null
             : null;
 }
