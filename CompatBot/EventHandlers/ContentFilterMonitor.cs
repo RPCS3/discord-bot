@@ -1,12 +1,66 @@
-﻿using CompatBot.Database.Providers;
+﻿using CompatBot.Database;
+using CompatBot.Database.Providers;
 using CompatBot.Utils.Extensions;
 
 namespace CompatBot.EventHandlers;
 
 internal static class ContentFilterMonitor
 {
-    public static async Task<bool> OnMessageCreated(DiscordClient c, MessageCreatedEventArgs args) => await ContentFilter.IsClean(c, args.Message).ConfigureAwait(false);
-    public static async Task<bool> OnMessageUpdated(DiscordClient c, MessageUpdatedEventArgs args) => await ContentFilter.IsClean(c, args.Message).ConfigureAwait(false);
+    public static async Task<bool> OnMessageCreated(DiscordClient c, MessageCreatedEventArgs args)
+    {
+        if (!args.Author.IsBotSafeCheck()
+            && args.Message is
+            {
+                Reference: null,
+                ReferencedMessage: null,
+                Content: "."
+            } msg)
+        {
+            await ContentFilter.PerformFilterActions(
+                c,
+                args.Message,
+                new()
+                {
+                    Id = -2,
+                    String = msg.Content,
+                    Context = FilterContext.Chat,
+                    Actions = FilterAction.RemoveContent | FilterAction.MuteModQueue | FilterAction.Kick,
+                },
+                infraction: "🤖 User bot",
+                warningReason: "Spam bot message pattern"
+            ).ConfigureAwait(false);
+            return false;
+        }
+        
+        return await ContentFilter.IsClean(c, args.Message).ConfigureAwait(false);
+    }
+
+    public static async Task<bool> OnMessageUpdated(DiscordClient c, MessageUpdatedEventArgs args)
+    {
+        if (args is { MessageBefore: {} previous, Message: var current }
+            && (
+                current.Attachments.Count > previous.Attachments.Count
+                || !current.Attachments.Select(a => a.FileSize).SequenceEqual(previous.Attachments.Select(a => a.FileSize))
+            ) && !args.Author.IsBotSafeCheck())
+        {
+            await ContentFilter.PerformFilterActions(
+                c,
+                args.Message,
+                new()
+                {
+                    Id = -3,
+                    String = "message attachments",
+                    Context = FilterContext.Chat,
+                    Actions = FilterAction.RemoveContent | FilterAction.MuteModQueue | FilterAction.Kick,
+                },
+                infraction: "🤖 User bot",
+                warningReason: "Modifying message attachments as a regular user"
+            ).ConfigureAwait(false);
+            return false;
+        }
+        
+        return await ContentFilter.IsClean(c, args.Message).ConfigureAwait(false);
+    }
 
     public static async Task OnReaction(DiscordClient c, MessageReactionAddedEventArgs e)
     {
