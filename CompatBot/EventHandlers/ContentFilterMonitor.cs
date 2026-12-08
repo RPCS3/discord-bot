@@ -27,7 +27,7 @@ internal static class ContentFilterMonitor
                     Actions = FilterAction.RemoveContent | FilterAction.MuteModQueue | FilterAction.Kick,
                 },
                 infraction: "🤖 User bot",
-                warningReason: "Spam bot message pattern"
+                triggerContext: "Spam bot message pattern"
             ).ConfigureAwait(false);
             return false;
         }
@@ -54,7 +54,7 @@ internal static class ContentFilterMonitor
                     Actions = FilterAction.RemoveContent | FilterAction.MuteModQueue | FilterAction.Kick,
                 },
                 infraction: "🤖 User bot",
-                warningReason: "Modifying message attachments as a regular user"
+                triggerContext: "Modifying message attachments as a regular user"
             ).ConfigureAwait(false);
             return false;
         }
