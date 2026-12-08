@@ -157,8 +157,12 @@ public static class DiscordClientExtensions
             var mod = "";
             if (truncateContent)
             {
-                context = Truncate(context, trigger, matchedOn);
-                mod = " (truncated)";
+                var truncatedCtx = Truncate(context, trigger, matchedOn).Trim();
+                if (truncatedCtx is {Length: >0})
+                {
+                    context = truncatedCtx;
+                    mod = " (truncated)";
+                }
             }
             if (quoteContext)
                 reportText += $"Triggered in{mod}:\n```{context.Sanitize()}```\n";
