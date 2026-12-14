@@ -40,7 +40,8 @@ internal static class ContentFilterMonitor
         if (args is { MessageBefore: {} previous, Message: var current }
             && (
                 current.Attachments.Count > previous.Attachments.Count
-                || !current.Attachments.Select(a => a.FileSize).SequenceEqual(previous.Attachments.Select(a => a.FileSize))
+                || current.Attachments.Count == previous.Attachments.Count
+                    && !current.Attachments.Select(a => a.FileSize).SequenceEqual(previous.Attachments.Select(a => a.FileSize))
             ) && !args.Author.IsBotSafeCheck())
         {
             await ContentFilter.PerformFilterActions(
