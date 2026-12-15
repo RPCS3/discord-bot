@@ -15,6 +15,7 @@ internal partial class LogParser
     // Operating system: Windows, Major: 10, Minor: 0, Build: 26200, Service Pack: none
     // Operating system: Windows 10 Home, Version 10.0.26200 NT6.3
     // Operating system: POSIX, Name: Linux, Release: 5.15.11-zen1-1-zen, Version: #1 ZEN SMP PREEMPT Wed, 22 Dec 2021 09:23:53 +0000
+    // Operating system: POSIX, Name: FreeBSD, Release: 15.2-RELEASE, Version: FreeBSD 15.2-RELEASE releng/15.2-n286809-188a89823921 GENERIC
     // Operating system: macOS, Version 12.1.0
     [GeneratedRegex("""
         Operating\ssystem:\s(?<os_type>[^,]+),\s
