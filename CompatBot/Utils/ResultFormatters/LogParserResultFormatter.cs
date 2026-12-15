@@ -31,6 +31,8 @@ internal static partial class LogParserResult
     private static partial Regex CpuInfoInLog();
     [GeneratedRegex(@"(?<version>\d+\.\d+\.\d+)", DefaultSingleLine)]
     private static partial Regex LinuxKernelVersion();
+    [GeneratedRegex(@"(?<version>\d+\.\d+(\.\d+)?)", DefaultSingleLine)]
+    private static partial Regex BsdKernelVersion();
     [GeneratedRegex(@"(?<hash>\w+(-\d+)?)( \(<-\s*(?<patch_count>\d+)\))?", DefaultSingleLine)]
     private static partial Regex ProgramHashPatch();
     // rpcs3-v0.0.5-7105-064d0619_win64.7z
@@ -1133,6 +1135,17 @@ internal static partial class LogParserResult
             return "Fedora " + ver;
         }
 
+        return $"{osType} {kernelVersion}";
+    }
+
+    private static string? GetBsdVersion(string? osType, string? release, string version)
+    {
+        if (string.IsNullOrEmpty(release))
+            return null;
+
+        var kernelVersion = release;
+        if (BsdKernelVersion().Match(release) is {Success: true} m)
+            kernelVersion = m.Groups["version"].Value;
         return $"{osType} {kernelVersion}";
     }
 

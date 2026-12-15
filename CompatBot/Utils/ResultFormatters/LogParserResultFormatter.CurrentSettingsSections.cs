@@ -92,9 +92,12 @@ internal static partial class LogParserResult
                 }
                 case "posix":
                 {
-                    items["os_type"] = osInfo.Groups["posix_name"].Value;
+                    var osType = items["os_type"] = osInfo.Groups["posix_name"].Value;
                     items["os_version"] = osInfo.Groups["posix_release"].Value;
-                    items["os_linux_version"] = GetLinuxVersion(items["os_type"], items["os_version"], osInfo.Groups["os_version_string"].Value);
+                    if (osType is "Linux")
+                        items["os_linux_version"] = GetLinuxVersion(items["os_type"], items["os_version"], osInfo.Groups["os_version_string"].Value);
+                    else
+                        items["os_bsd_version"] = GetBsdVersion(items["os_type"], items["os_version"], osInfo.Groups["os_version_string"].Value);
                     break;
                 }
                 case "macos":
@@ -121,9 +124,12 @@ internal static partial class LogParserResult
                 }
                 case "posix":
                 {
-                    items["os_type"] = items["posix_name"];
+                    var osType = items["os_type"] = items["posix_name"];
                     items["os_version"] = items["posix_release"];
-                    items["os_linux_version"] = GetLinuxVersion(items["posix_name"], items["os_version"], osInfo.Groups["os_version_string"].Value);
+                    if (osType is "Linux")
+                        items["os_linux_version"] = GetLinuxVersion(items["posix_name"], items["os_version"], osInfo.Groups["os_version_string"].Value);
+                    else
+                        items["os_bsd_version"] = GetBsdVersion(items["posix_name"], items["os_version"], osInfo.Groups["os_version_string"].Value);
                     break;
                 }
             }
@@ -135,25 +141,26 @@ internal static partial class LogParserResult
                 systemInfo += " | " + buildInfo.Groups["branch"].Value;
             if (!string.IsNullOrEmpty(items["fw_version_installed"]))
                 systemInfo += " | FW " + items["fw_version_installed"];
-            if (!string.IsNullOrEmpty(items["os_type"]))
+            if (items["os_type"] is {Length: >0} osType)
             {
                 systemInfo += " | ";
                 if (items["os_windows_version"] is string winVer)
                     systemInfo += "Windows " + winVer;
-                else if (items["os_linux_version"] is string linVer)
+                else if (items["os_linux_version"] is {Length: >0} linVer)
                     systemInfo += linVer;
+                else if (items["os_bsd_version"] is {Length: >0} bsdVer)
+                    systemInfo += bsdVer;
                 else if (items["os_mac_version"] is string macVer)
                     systemInfo += $"{macVer} {items["os_version"]}";
                 else
                 {
-                    systemInfo += items["os_type"];
+                    systemInfo += osType;
                     if (!string.IsNullOrEmpty(items["os_version"]))
                         systemInfo += " " + items["os_version"];
                 }
             }
             var threadCountItem = items["thread_count"]?.Trim();
-            var cpuAndMemoryInfo =
-                $"{items["cpu_model"]} | {threadCountItem} Thread{(threadCountItem == "1" ? "" : "s")} | {items["memory_amount"]} GiB RAM";
+            var cpuAndMemoryInfo = $"{items["cpu_model"]} | {threadCountItem} Thread{(threadCountItem == "1" ? "" : "s")} | {items["memory_amount"]} GiB RAM";
             if (!string.IsNullOrEmpty(items["cpu_extensions"]))
                 cpuAndMemoryInfo += " | " + items["cpu_extensions"];
             systemInfo += $"{Environment.NewLine}{cpuAndMemoryInfo}";
