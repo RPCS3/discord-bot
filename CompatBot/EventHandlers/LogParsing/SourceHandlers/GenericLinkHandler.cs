@@ -3,7 +3,6 @@ using System.IO.Pipelines;
 using System.Net.Http;
 using System.Text.RegularExpressions;
 using CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.SourceHandlers;
 
@@ -12,14 +11,14 @@ internal sealed partial class GenericLinkHandler : BaseSourceHandler
     [GeneratedRegex(@"(?<link>(https?://)?(github\.com/RPCS3/rpcs3|cdn\.discordapp\.com/attachments)/.*/(?<filename>[^/\?\s]+\.(gz|zip|rar|7z|log)))", DefaultOptions)]
     private static partial Regex ExternalLink();
 
-    public override async Task<Result<ISource>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
+    public override async Task<Result<ISource, Error>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
     {
         if (message.Content is not {Length: >0})
-            return Result.Failure<ISource>();
+            return Result.Err<Error>();
 
         var matches = ExternalLink().Matches(message.Content);
         if (matches is [])
-            return Result.Failure<ISource>();
+            return Result.Err<Error>();
 
         using var client = HttpClientFactory.Create();
         foreach (Match m in matches)
@@ -53,10 +52,10 @@ internal sealed partial class GenericLinkHandler : BaseSourceHandler
                     foreach (var handler in handlers)
                     {
                         var result = handler.CanHandle(filename, filesize, buf.AsSpan(0, read));
-                        if (result.IsSuccess())
-                            return Result.Success<ISource>(new GenericSource(uri, handler, host, filename, filesize));
-                        else if (result is {Code.Length: >0} or {Message.Length: >0} )
-                            return result.Cast<ISource>();
+                        if (result is Ok)
+                            return Result.Ok<ISource>(new GenericSource(uri, handler, host, filename, filesize));
+                        else if (result is Err<Error>{Error: {Code.Length: >0} or {Message.Length: >0}} err)
+                            return err;
                     }
                 }
                 finally
@@ -69,7 +68,7 @@ internal sealed partial class GenericLinkHandler : BaseSourceHandler
                 Config.Log.Warn(e, $"Error sniffing {m.Groups["link"].Value}");
             }
         }
-        return Result.Failure<ISource>();
+        return Result.Err<Error>();
     }
 
     private sealed class GenericSource : ISource

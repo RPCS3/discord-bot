@@ -7,7 +7,6 @@ using CompatBot.Utils.Extensions;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 using NReco.Text;
-using ResultNet;
 
 namespace CompatBot.Database.Providers;
 
@@ -229,11 +228,10 @@ internal static class ContentFilter
                     true
                 ).ConfigureAwait(false);
                 await message.Author.AddRoleAsync(Config.WarnRoleId, client, message.Channel?.Guild, warningReason).ConfigureAwait(false);
-                if (result.IsSuccess()
-                    && !result.Data.suppress
+                if (result is Ok<(bool suppress, int recentCount, int totalCount, bool assignRole)>{Value: {suppress: false} value }
                     && message.Channel is not null)
                 {
-                    var (_, recent, total, _) = result.Data;
+                    var (_, recent, total, _) = value;
                     var msgContent = await Warnings.GetDefaultWarningMessageAsync(client, message.Author, warningReason, recent, total, client.CurrentUser).ConfigureAwait(false);
                     var msg = new DiscordMessageBuilder()
                         .WithContent(msgContent)

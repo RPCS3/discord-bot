@@ -10,7 +10,6 @@ using CompatBot.Database.Providers;
 using CompatBot.Utils.Extensions;
 using HomoglyphConverter;
 using Microsoft.Extensions.Caching.Memory;
-using ResultNet;
 
 namespace CompatBot.EventHandlers;
 
@@ -191,27 +190,27 @@ internal static partial class DiscordInviteFilter
                     return false;
                 
                 await message.Channel.SendMessageAsync(userMsg).ConfigureAwait(false);
-                if (circumventionAttempt)
-                {
-                    var reason = "Attempted to circumvent discord invite filter";
-                    var result = await Warnings.AddAsync(
-                        message.Author.Id,
-                        client.CurrentUser,
-                        reason,
-                        codeResolveMsg,
-                        true
-                    ).ConfigureAwait(false);
-                    await message.Author.AddRoleAsync(Config.WarnRoleId, client, message.Channel?.Guild, reason).ConfigureAwait(false);
-                    if (result.IsSuccess() && !result.Data.suppress)
-                    {
-                        var (_, recent, total, _) = result.Data;
-                        var content = await Warnings.GetDefaultWarningMessageAsync(client, message.Author, reason, recent, total, client.CurrentUser).ConfigureAwait(false);
-                        var msg = new DiscordMessageBuilder()
-                            .WithContent(content)
-                            .AddMention(new UserMention(message.Author));
-                        await message.Channel.SendMessageAsync(msg).ConfigureAwait(false);
-                    }
-                }
+                if (!circumventionAttempt)
+                    return false;
+                
+                var reason = "Attempted to circumvent discord invite filter";
+                var result = await Warnings.AddAsync(
+                    message.Author.Id,
+                    client.CurrentUser,
+                    reason,
+                    codeResolveMsg,
+                    true
+                ).ConfigureAwait(false);
+                await message.Author.AddRoleAsync(Config.WarnRoleId, client, message.Channel?.Guild, reason).ConfigureAwait(false);
+                if (result is not Ok<(bool suppress, int recentCount, int totalCount, bool assignRole)> { Value: { suppress: false } value })
+                    return false;
+                
+                var (_, recent, total, _) = value;
+                var content = await Warnings.GetDefaultWarningMessageAsync(client, message.Author, reason, recent, total, client.CurrentUser).ConfigureAwait(false);
+                var msg = new DiscordMessageBuilder()
+                    .WithContent(content)
+                    .AddMention(new UserMention(message.Author));
+                await message.Channel.SendMessageAsync(msg).ConfigureAwait(false);
                 return false;
             }
         }

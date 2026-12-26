@@ -1,8 +1,6 @@
 ﻿using System.Formats.Tar;
 using System.IO;
-using System.IO.Compression;
 using System.IO.Pipelines;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
 
@@ -13,12 +11,12 @@ internal sealed class TarHandler: IArchiveHandler
     public long LogSize { get; private set; }
     public long SourcePosition { get; private set; }
 
-    public Result CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
+    public Result<Error> CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
     {
         if (header.Length >= 9
             && Encoding.UTF8.GetString(header[..9]).Equals("RPCS3.log", StringComparison.OrdinalIgnoreCase))
-            return Result.Success();
-        return Result.Failure();
+            return Result.Ok();
+        return Result.Err<Error>();
     }
 
     public async Task FillPipeAsync(Stream sourceStream, PipeWriter writer, CancellationToken cancellationToken)

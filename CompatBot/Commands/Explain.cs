@@ -6,7 +6,6 @@ using CompatBot.Database.Providers;
 using DSharpPlus.Interactivity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ResultNet;
 using System.Globalization;
 using System.IO;
 using System.Net.Http;

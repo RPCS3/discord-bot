@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.IO.Pipelines;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
 
@@ -11,19 +10,19 @@ internal sealed class PlainTextHandler: IArchiveHandler
     public long LogSize { get; private set; }
     public long SourcePosition { get; private set; }
 
-    public Result CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
+    public Result<Error> CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
     {
         LogSize = fileSize;
         if (fileName.HasExecutableExtension())
-            return Result.Failure().WithCode("executable");
+            return Result.Err(new Error(code: "executable"));
 
         if (fileName.Contains("tty.log", StringComparison.InvariantCultureIgnoreCase))
-            return Result.Failure();
+            return Result.Err<Error>();
 
         if (header.Length > 10 && Encoding.UTF8.GetString(header[..30]).Contains("RPCS3 v"))
-            return Result.Success();
+            return Result.Ok();
 
-        return Result.Failure();
+        return Result.Err<Error>();
     }
 
     public async Task FillPipeAsync(Stream sourceStream, PipeWriter writer, CancellationToken cancellationToken)

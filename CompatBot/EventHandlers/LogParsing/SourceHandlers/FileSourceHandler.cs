@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.IO.Pipelines;
 using CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.SourceHandlers;
 
@@ -39,10 +38,10 @@ internal class FileSource : ISource
         foreach (var handler in handlers)
         {
             var result = handler.CanHandle(Path.GetFileName(path), (int)stream.Length, buf.AsSpan(0, read));
-            if (result.IsSuccess())
+            if (result is Ok)
                 return new FileSource(path, handler);
                 
-            if (result.Message is {Length: >0} reason)
+            if (result is Err<Error>{Error.Message: {Length: >0} reason})
                 throw new InvalidOperationException(reason);
         }
         throw new InvalidOperationException("Unknown source type");

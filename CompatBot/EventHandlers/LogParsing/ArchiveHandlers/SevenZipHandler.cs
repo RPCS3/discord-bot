@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.IO.Pipelines;
 using CompatApiClient.Utils;
-using ResultNet;
 using SharpCompress.Archives.SevenZip;
 
 namespace CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
@@ -15,16 +14,16 @@ internal sealed class SevenZipHandler: IArchiveHandler
     public long LogSize { get; private set; }
     public long SourcePosition { get; private set; }
 
-    public Result CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
+    public Result<Error> CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
     {
         if (header.Length >= Header.Length && header[..Header.Length].SequenceEqual(Header)
             || header.Length == 0 && fileName.EndsWith(".7z", StringComparison.InvariantCultureIgnoreCase))
         {
             if (fileSize > Config.AttachmentSizeLimit)
-                return Result.Failure().WithMessage($"Log size is too large for 7z format: {fileSize.AsStorageUnit()} (max allowed is {Config.AttachmentSizeLimit.AsStorageUnit()})");
-            return Result.Success();
+                return Result.Err(new Error($"Log size is too large for 7z format: {fileSize.AsStorageUnit()} (max allowed is {Config.AttachmentSizeLimit.AsStorageUnit()})"));
+            return Result.Ok();
         }
-        return Result.Failure();
+        return Result.Err<Error>();
     }
 
     public async Task FillPipeAsync(Stream sourceStream, PipeWriter writer, CancellationToken cancellationToken)

@@ -1,6 +1,5 @@
 ﻿using System.IO;
 using System.IO.Pipelines;
-using ResultNet;
 using SharpCompress.Readers.Zip;
 
 namespace CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
@@ -14,7 +13,7 @@ internal sealed class ZipHandler: IArchiveHandler
     public long LogSize { get; private set; }
     public long SourcePosition { get; private set; }
 
-    public Result CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
+    public Result<Error> CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
     {
 
         if (header.Length >= Header.Length && header[..Header.Length].SequenceEqual(Header)
@@ -26,14 +25,14 @@ internal sealed class ZipHandler: IArchiveHandler
                 var idx = -1;
                 while ((idx = firstEntry.IndexOf('.', idx + 1)) > -1 && idx < firstEntry.Length - 4)
                 {
-                    if (firstEntry[idx..(idx + 4)].ToLower().HasExecutableExtension())
-                        return Result.Failure().WithCode("executable");
+                    if (firstEntry[idx..(idx + 4)].ToLowerOrdinal().HasExecutableExtension())
+                        return Result.Err(new Error(code: "executable"));
                 }
-                return Result.Failure().WithMessage("Archive doesn't contain any logs.");
+                return Result.Err(new Error("Archive doesn't contain any logs."));
             }
-            return Result.Success();
+            return Result.Ok();
         }
-        return Result.Failure();
+        return Result.Err<Error>();
     }
 
     public async Task FillPipeAsync(Stream sourceStream, PipeWriter writer, CancellationToken cancellationToken)

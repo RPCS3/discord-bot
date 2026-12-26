@@ -1,7 +1,6 @@
 ﻿using System.Buffers;
 using System.Text.RegularExpressions;
 using CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.SourceHandlers;
 
@@ -11,5 +10,5 @@ internal abstract class BaseSourceHandler: ISourceHandler
     protected const int SnoopBufferSize = 4096;
     internal static readonly ArrayPool<byte> BufferPool = ArrayPool<byte>.Create(SnoopBufferSize, 64);
 
-    public abstract Task<Result<ISource>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers);
+    public abstract Task<Result<ISource, Error>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers);
 }
