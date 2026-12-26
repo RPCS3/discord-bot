@@ -76,6 +76,13 @@ internal sealed class MediaScreenshotMonitor
             if (RemovedMessages.TryGetValue(msg.Id, out bool removed) && removed)
                 continue;
 
+            if (Uri.TryCreate(imgUrl, UriKind.Absolute, out var uri)
+                && uri.Host.ToLowerOrdinal() is { Length: > 0 } host
+                && (host is "klipy.com" || host.EndsWith(".klipy.com")))
+            {
+                continue;
+            }
+
             try
             {
                 var prefix = $"[{msg.Id % 100:00}]";
