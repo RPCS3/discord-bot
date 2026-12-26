@@ -10,9 +10,3 @@ public interface IArchiveHandler
     long LogSize { get; }
     long SourcePosition { get; }
 }
-
-public readonly struct Error(string? message = null, string? code = null)
-{
-    public readonly string? Message = message;
-    public readonly string? Code = code;
-}

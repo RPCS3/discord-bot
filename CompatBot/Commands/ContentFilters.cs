@@ -33,9 +33,9 @@ internal sealed partial class ContentFilters
         var table = new AsciiTable(
             new AsciiColumn("ID", alignToRight: true),
             new AsciiColumn("Trigger"),
-            new AsciiColumn("Validation", maxWidth: 2048),
             new AsciiColumn("Context", maxWidth: 4096),
             new AsciiColumn("Actions"),
+            new AsciiColumn("Validation", maxWidth: 2048),
             new AsciiColumn("Custom message", maxWidth: 2048)
         );
         await using var db = await BotDb.OpenReadAsync().ConfigureAwait(false);
@@ -64,22 +64,25 @@ internal sealed partial class ContentFilters
         }
         foreach (var item in filters)
         {
-            var ctxl = item.Context.ToString();
+            var ctxl = item.Context.ToFlagsString();
             if (duplicates.Count > 0
                 && duplicates.TryGetValue(item.String, out var fctx)
                 && (item.Context & fctx) != 0)
-                ctxl = "❗ " + ctxl;
+                ctxl += " ❗";
             table.Add(
                 item.Id.ToString(),
                 item.String.Sanitize(),
-                item.ValidatingRegex ?? "",
                 ctxl,
                 item.Actions.ToFlagsString(),
+                item.ValidatingRegex ?? "",
                 item.CustomMessage ?? ""
             );
         }
-        var result = new StringBuilder(table.ToString(false)).AppendLine()
-            .AppendLine(EnumFlagsExtensions.GetLegend<FilterAction, FilterActionConverter>(""));
+        var result = new StringBuilder(table.ToString(false))
+            .AppendLine()
+            .AppendLine(EnumFlagsExtensions.GetLegend<FilterContext, FilterContextConverter>("Context"))
+            .AppendLine()
+            .AppendLine(EnumFlagsExtensions.GetLegend<FilterAction, FilterActionConverter>("Action"));
         await using var output = Config.MemoryStreamManager.GetStream();
         //await using (var gzip = new GZipStream(output, CompressionLevel.Optimal, true))
         await using (var writer = new StreamWriter(output, leaveOpen: true))
@@ -425,7 +428,7 @@ internal sealed partial class ContentFilters
             foreach (var f in wdb.Piracystring.Where(ps => ps.Id == id && !ps.Disabled))
             {
                 f.Disabled = true;
-                removedTriggers.Append($"\n`{f.String.Sanitize()}`");
+                removedTriggers.Append($"\n#{f.Id}: `{f.String.Sanitize()}`");
             }
             removedFilters = await wdb.SaveChangesAsync(Config.Cts.Token).ConfigureAwait(false);
         }
@@ -451,7 +454,7 @@ internal sealed partial class ContentFilters
         var field = 1;
         var result = new DiscordEmbedBuilder
         {
-            Title = "Filter preview",
+            Title = $"Filter #{filter.Id} preview",
             Color = string.IsNullOrEmpty(error) ? Config.Colors.Help : Config.Colors.Maintenance,
         };
         if (!string.IsNullOrEmpty(error))
@@ -487,7 +490,7 @@ internal sealed partial class ContentFilters
     {
         var result = $"""
             content filter #{filter.Id}: `{filter.String.Sanitize()}`
-            Context: {filter.Context}
+            Context: `{filter.Context.ToFlagsString()}`, Actions: `{filter.Actions.ToFlagsString()}`
             """;
         if (filter.ValidatingRegex is {Length: >0})
             result += $"\nValidation: `{filter.ValidatingRegex}`";

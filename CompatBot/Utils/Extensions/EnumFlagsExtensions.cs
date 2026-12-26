@@ -16,13 +16,13 @@ internal static class EnumFlagsExtensions
     public static string ToFlagsString(this FilterContext value)
         => ToFlagsString<FilterContext, FilterContextConverter>(value);
 
-    public static string GetLegend<TEnum, TConverter>(string wrapChar = "`")
+    public static string GetLegend<TEnum, TConverter>(string flagsType)
         where TEnum : struct, Enum
         where TConverter : IEnumConverter<TEnum, TConverter>
     {
-        var result = new StringBuilder("Flags legend:");
+        var result = new StringBuilder($"{flagsType} flags legend:");
         foreach (var c in TConverter.EnumFlagValues)
-            result.Append($"\n{wrapChar}{TConverter.EnumFlagToChar[c]}{wrapChar} = {c}");
+            result.Append($"\n{TConverter.EnumFlagToChar[c]} = {c}");
         return result.ToString();
     }
 }
