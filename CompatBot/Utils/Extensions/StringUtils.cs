@@ -232,25 +232,40 @@ public static partial class StringUtils
             return 0;
 
         var c = 0;
-        var e = StringInfo.GetTextElementEnumerator(s.Normalize());
-        while (e.MoveNext())
+        foreach (var rune in s.Normalize().EnumerateRunes())
         {
-            var strEl = e.GetTextElement();
-            foreach (var chr in strEl)
-            {
-                var category = char.GetUnicodeCategory(chr);
-                if (char.IsControl(chr)
-                    || category == UnicodeCategory.Format
-                    || category == UnicodeCategory.ModifierSymbol
-                    || category == UnicodeCategory.NonSpacingMark
-                    || char.IsHighSurrogate(chr)
-                    || chr == StrikeThroughChar)
-                    continue;
-                    
-                c++;
-            }
+            var category = Rune.GetUnicodeCategory(rune);
+            
+            if (Rune.IsControl(rune)
+                || category == UnicodeCategory.Format
+                || category == UnicodeCategory.ModifierSymbol
+                || category == UnicodeCategory.NonSpacingMark
+                || category == UnicodeCategory.EnclosingMark
+                || rune.Value == StrikeThroughChar)
+                continue;
+
+            if (Rune.IsSymbol(rune)
+                || rune.IsEmoji
+                || rune.IsFullWidth)
+                c++; // double width
+            c++;
         }
         return c;
+    }
+
+    extension(Rune rune)
+    {
+        public bool IsEmoji
+            => rune.Value is >= 0x1F600 and <= 0x1F64F
+                   or >= 0x1F300 and <= 0x1F5FF
+                   or >= 0x1F900 and <= 0x1F9FF;
+
+        public bool IsFullWidth
+            => rune.Value is >= 0x1100 and <= 0x115F
+                or >= 0xFF00 and <= 0xFF60
+                or >= 0x3400 and <= 0x4DBF
+                or >= 0x4E00 and <= 0x9FFF
+                or >= 0x20000 and <= 0x2EE5F;
     }
 
     public static string StripInvisibleAndDiacritics(this string s)
