@@ -490,7 +490,7 @@ internal sealed partial class ContentFilters
     {
         var result = $"""
             content filter #{filter.Id}: `{filter.String.Sanitize()}`
-            Context: {filter.Context}
+            Context: `{filter.Context.ToFlagsString()}`, Actions: `{filter.Actions.ToFlagsString()}`
             """;
         if (filter.ValidatingRegex is {Length: >0})
             result += $"\nValidation: `{filter.ValidatingRegex}`";
