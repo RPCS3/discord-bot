@@ -180,10 +180,7 @@ internal sealed partial class ContentFilters
             await ctx.RespondAsync(resultEmbed, ephemeral: ephemeral).ConfigureAwait(false);
 
             var member = ctx.Member ?? await ctx.Client.GetMemberAsync(ctx.User).ConfigureAwait(false);
-            var reportMsg =
-                $"{member?.GetMentionWithNickname()} added a new content filter: `{filter.String.Sanitize()}`";
-            if (!string.IsNullOrEmpty(filter.ValidatingRegex))
-                reportMsg += $"\nValidation: `{filter.ValidatingRegex}`";
+            var reportMsg = $"{member?.GetMentionWithNickname()} added a new {FormatFilterForLog(filter)}";
             await ctx.Client.ReportAsync("🆕 Content filter created", reportMsg, null, ReportSeverity.Low).ConfigureAwait(false);
         }
         ContentFilter.RebuildMatcher();
@@ -378,10 +375,7 @@ internal sealed partial class ContentFilters
             await ctx.RespondAsync(resultEmbed, ephemeral: ephemeral).ConfigureAwait(false);
 
             var member = ctx.Member ?? await ctx.Client.GetMemberAsync(ctx.User).ConfigureAwait(false);
-            var reportMsg =
-                $"{member?.GetMentionWithNickname()} updated content filter #{filter.Id}: `{filter.String.Sanitize()}`";
-            if (!string.IsNullOrEmpty(filter.ValidatingRegex))
-                reportMsg += $"\nValidation: `{filter.ValidatingRegex}`";
+            var reportMsg = $"{member?.GetMentionWithNickname()} updated {FormatFilterForLog(filter)}";
             await ctx.Client.ReportAsync("🆙 Content filter updated", reportMsg, null, ReportSeverity.Low).ConfigureAwait(false);
         }
         ContentFilter.RebuildMatcher();
@@ -479,6 +473,19 @@ internal sealed partial class ContentFilters
 #if DEBUG
         result.WithFooter("Test bot instance");
 #endif
+        return result;
+    }
+
+    private static string FormatFilterForLog(Piracystring filter)
+    {
+        var result = $"""
+            content filter #{filter.Id}: `{filter.String.Sanitize()}`
+            Context: {filter.Context}
+            """;
+        if (filter.ValidatingRegex is {Length: >0})
+            result += $"\nValidation: `{filter.ValidatingRegex}`";
+        if (filter.CustomMessage is { Length: > 0 })
+            result += $"\nMessage: {filter.CustomMessage.Sanitize()}";
         return result;
     }
 }
