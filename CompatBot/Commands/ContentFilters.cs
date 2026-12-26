@@ -425,7 +425,7 @@ internal sealed partial class ContentFilters
             foreach (var f in wdb.Piracystring.Where(ps => ps.Id == id && !ps.Disabled))
             {
                 f.Disabled = true;
-                removedTriggers.Append($"\n`{f.String.Sanitize()}`");
+                removedTriggers.Append($"\n#{f.Id}: `{f.String.Sanitize()}`");
             }
             removedFilters = await wdb.SaveChangesAsync(Config.Cts.Token).ConfigureAwait(false);
         }
@@ -451,7 +451,7 @@ internal sealed partial class ContentFilters
         var field = 1;
         var result = new DiscordEmbedBuilder
         {
-            Title = "Filter preview",
+            Title = $"Filter #{filter.Id} preview",
             Color = string.IsNullOrEmpty(error) ? Config.Colors.Help : Config.Colors.Maintenance,
         };
         if (!string.IsNullOrEmpty(error))
