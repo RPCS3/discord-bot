@@ -1,0 +1,45 @@
+﻿using CompatBot.Database;
+using CompatBot.Utils.Extensions;
+
+namespace CompatBot.Commands.AutoCompleteProviders;
+
+public class FilterContextAutoCompleteProvider: IAutoCompleteProvider
+{
+    static FilterContextAutoCompleteProvider()
+    {
+        var validValues = FilterContextExtensions.ContextFlagValues;
+        minValue = (int)validValues[0];
+        maxValue = (int)validValues.Aggregate((a, b) => a | b);
+        choiceList = new DiscordAutoCompleteChoice[maxValue+1];
+        choiceList[0] = new("Default", 0);
+        choiceList[maxValue] = new("All", maxValue);
+        for (var i = minValue; i < maxValue; i++)
+            choiceList[i] = new($"{((FilterContext)i).ToFlagsString()}: {((FilterContext)i).ToString()}", i);
+    }
+
+    private static readonly int minValue;
+    private static readonly int maxValue;
+    private static readonly DiscordAutoCompleteChoice[] choiceList;
+    
+    public ValueTask<IEnumerable<DiscordAutoCompleteChoice>> AutoCompleteAsync(AutoCompleteContext context)
+        => ValueTask.FromResult(GetChoices(Parse(context.UserInput)));
+
+    private static int Parse(string? input)
+    {
+        if (input is not {Length: >0 and <7})
+            return 0;
+        return (int)input.ToFilterContext();
+    }
+
+    private static IEnumerable<DiscordAutoCompleteChoice> GetChoices(int start)
+    {
+        List<DiscordAutoCompleteChoice> result = [choiceList[start]];
+        for(var i=minValue; i<=maxValue; i <<= 1)
+        {
+            var nextVal = start | i;
+            if (nextVal != start)
+                result.Add(choiceList[nextVal]);
+        }
+        return result.Take(25);
+    }
+}

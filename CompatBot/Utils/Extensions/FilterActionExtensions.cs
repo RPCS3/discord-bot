@@ -1,11 +1,12 @@
-﻿using CompatBot.Database;
+﻿using System.Collections.Frozen;
+using CompatBot.Database;
 
 namespace CompatBot.Utils.Extensions;
 
 internal static class FilterActionExtensions
 {
     internal static readonly FilterAction[] ActionFlagValues = Enum.GetValues<FilterAction>();
-    private static readonly Dictionary<FilterAction, char> ActionFlagToChar = new()
+    private static readonly FrozenDictionary<FilterAction, char> ActionFlagToChar = new Dictionary<FilterAction, char>
     {
         [FilterAction.RemoveContent] = 'r',
         [FilterAction.IssueWarning] = 'w',
@@ -13,9 +14,9 @@ internal static class FilterActionExtensions
         [FilterAction.ShowExplain] = 'e',
         [FilterAction.MuteModQueue] = 'u',
         [FilterAction.Kick] = 'k',
-    };
+    }.ToFrozenDictionary();
 
-    private static readonly Dictionary<char, FilterAction> CharToActionFlag = new()
+    private static readonly FrozenDictionary<char, FilterAction> CharToActionFlag = new Dictionary<char, FilterAction>
     {
         ['r'] = FilterAction.RemoveContent,
         ['w'] = FilterAction.IssueWarning,
@@ -23,7 +24,7 @@ internal static class FilterActionExtensions
         ['e'] = FilterAction.ShowExplain,
         ['u'] = FilterAction.MuteModQueue,
         ['k'] = FilterAction.Kick,
-    };
+    }.ToFrozenDictionary();
     
     public static string ToFlagsString(this FilterAction flags)
         => new(

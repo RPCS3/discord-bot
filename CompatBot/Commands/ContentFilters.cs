@@ -97,7 +97,7 @@ internal sealed partial class ContentFilters
         [Description("A plain string to match"), MinMaxLength(minLength: 2)]
         string trigger,
         //[Description("Context where filter is active (default is Chat and Logs)"), VariadicArgument(2, 0)]IReadOnlyList<FilterContext> context, // todo: use this when variadic bugs are fixed
-        [Description("Context where filter is active (default is Chat and Logs)"), SlashChoiceProvider<FilterContextChoiceProvider>]
+        [Description("Context where filter is active (default is Chat and Logs)"), SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
         int context = 0,
         //[Description("Actions performed by the filter (default is Remove, and Warn with Message)"), VariadicArgument(6, 0)]IReadOnlyList<FilterAction> action,
         [Description("Actions performed by the filter (default is Remove, and Warn with Message)"), SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
@@ -285,7 +285,7 @@ internal sealed partial class ContentFilters
         [Description("A plain string to match"), MinMaxLength(minLength: 2)]
         string? trigger = null,
         //[Description("Context where filter is active (default is Chat and Logs)"), VariadicArgument(2, 0)]IReadOnlyList<FilterContext> context, // todo: use this when variadic bugs are fixed
-        [Description("Context where filter is active (default is Chat and Logs)"), SlashChoiceProvider<FilterContextChoiceProvider>]
+        [Description("Context where filter is active (default is Chat and Logs)"), SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
         int context = 0,
         //[Description("Actions performed by the filter (default is Remove, and Warn with Message)"), VariadicArgument(6, 0)]IReadOnlyList<FilterAction> action,
         [Description("Actions performed by the filter (default is Remove, and Warn with Message)"), SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
@@ -459,7 +459,7 @@ internal sealed partial class ContentFilters
 
         var validTrigger = string.IsNullOrEmpty(filter.String) || filter.String.Length < Config.MinimumPiracyTriggerLength ? "⚠️ " : "";
         result.AddFieldEx(validTrigger + "Trigger", filter.String, highlight == field++, true)
-            .AddFieldEx("Context", filter.Context.ToString(), highlight == field++, true)
+            .AddFieldEx("Context", filter.Context.ToFlagsString(), highlight == field++, true)
             .AddFieldEx("Actions", filter.Actions.ToFlagsString(), highlight == field++, true)
             .AddFieldEx("Validation", $"{quoting}{filterValidationRaw.Trim(EmbedPager.MaxFieldLength-(quoting.Length*2))}{quoting}", highlight == field++, true);
         if (filter.Actions.HasFlag(FilterAction.SendMessage))
