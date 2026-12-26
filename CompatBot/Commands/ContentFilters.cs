@@ -301,15 +301,8 @@ internal sealed partial class ContentFilters
         string? explanation = null 
     )
     {
-        if (validation is "\"\"" or "-")
-            validation = null;
-        if (message is "\"\"" or "-")
-            message = null;
-        if (explanation is "\"\"" or "-")
-            explanation = null;
-        
         var ephemeral = !ctx.Channel.IsPrivate;
-        if (validation is { Length: > 0 })
+        if (validation is { Length: >0 } and not "-")
         {
             try
             {
@@ -345,20 +338,35 @@ internal sealed partial class ContentFilters
             }
 
             filter.Disabled = false;
-            if (trigger is { Length: > 0 })
+            if (trigger is { Length: >0 })
                 filter.String = trigger;
-            if (validation is { Length: > 0 })
-                filter.ValidatingRegex = validation;
+            if (validation is { Length: >0 })
+            {
+                if (validation is "-")
+                    filter.ValidatingRegex = null;
+                else
+                    filter.ValidatingRegex = validation;
+            }
             if (context is not 0)
                 filter.Context = (FilterContext)context;
             if (action is not 0)
                 filter.Actions = (FilterAction)action;
-            if (message is { Length: > 0 })
-                filter.CustomMessage = message;
-            if (explanation is { Length: > 0 })
-                filter.ExplainTerm = explanation;
+            if (message is { Length: >0 })
+            {
+                if (message is "-")
+                    filter.CustomMessage = null;
+                else
+                    filter.CustomMessage = message;
+            }
+            if (explanation is { Length: >0 })
+            {
+                if (explanation is "-")
+                    filter.ExplainTerm = null;
+                else
+                    filter.ExplainTerm = explanation;
+            }
             if (filter.Actions.HasFlag(FilterAction.ShowExplain)
-                && filter.ExplainTerm is not { Length: > 0 })
+                && filter.ExplainTerm is not { Length: >0 })
             {
                 await ctx.RespondAsync("❌ Explain action flag was enabled, but no valid explanation term was provided.",
                     ephemeral: ephemeral).ConfigureAwait(false);
