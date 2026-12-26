@@ -16,6 +16,12 @@ public static class Result
     public static Err<E> Err<E>(E error) => new(error);
 }
 
+public readonly struct Error(string? message = null, string? code = null)
+{
+    public readonly string? Message = message;
+    public readonly string? Code = code;
+}
+
 public record None;
 public record Some<T>(T Value);
 public union Option<T>(None, Some<T>);
