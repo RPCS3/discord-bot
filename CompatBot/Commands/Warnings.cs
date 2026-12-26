@@ -6,7 +6,6 @@ using CompatBot.Utils.Extensions;
 using DSharpPlus.Interactivity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using ResultNet;
 
 namespace CompatBot.Commands;
 
@@ -25,24 +24,26 @@ internal static partial class Warnings
     {
         await ctx.DeferResponseAsync(ephemeral: true).ConfigureAwait(false);
         var result = await AddAsync(user.Id, ctx.User, reason, assignRole: giveRole).ConfigureAwait(false);
-        if (result.IsFailure())
+        switch (result)
         {
-            await ctx.RespondAsync($"{Config.Reactions.Failure} {result.Message ?? "Couldn't save the warning, please try again"}", ephemeral: true).ConfigureAwait(false);
-            return;
+            case Err<string>{Error: var err}:
+                await ctx.RespondAsync($"{Config.Reactions.Failure} {err}", ephemeral: true).ConfigureAwait(false);
+                break;
+            case Ok<(bool suppress, int recentCount, int totalCount, bool assignRole)>{Value: var value}:
+                var (suppress, recent, total, assignRole) = value;
+                if (assignRole)
+                    await user.AddRoleAsync(Config.WarnRoleId, ctx.Client, ctx.Guild, reason).ConfigureAwait(false);
+                if (!suppress)
+                {
+                    var userMsgContent = await GetDefaultWarningMessageAsync(ctx.Client, user, reason, recent, total, ctx.User).ConfigureAwait(false);
+                    var userMsg = new DiscordMessageBuilder()
+                        .WithContent(userMsgContent)
+                        .AddMention(new UserMention(user));
+                    await ctx.Channel.SendMessageAsync(userMsg).ConfigureAwait(false);
+                }
+                await ListUserWarningsAsync(ctx.Client, ctx.Interaction, user.Id, user.Username.Sanitize()).ConfigureAwait(false);
+                break;
         }
-
-        var (suppress, recent, total, assignRole) = result.Data;
-        if (assignRole)
-            await user.AddRoleAsync(Config.WarnRoleId, ctx.Client, ctx.Guild, reason).ConfigureAwait(false);
-        if (!suppress)
-        {
-            var userMsgContent = await GetDefaultWarningMessageAsync(ctx.Client, user, reason, recent, total, ctx.User).ConfigureAwait(false);
-            var userMsg = new DiscordMessageBuilder()
-                .WithContent(userMsgContent)
-                .AddMention(new UserMention(user));
-            await ctx.Channel.SendMessageAsync(userMsg).ConfigureAwait(false);
-        }
-        await ListUserWarningsAsync(ctx.Client, ctx.Interaction, user.Id, user.Username.Sanitize()).ConfigureAwait(false);
     }
 
     [Command("update")]
@@ -203,7 +204,7 @@ internal static partial class Warnings
                 """;
     }
 
-    internal static async ValueTask<Result<(bool suppress, int recentCount, int totalCount, bool assignRole)>>
+    internal static async ValueTask<Result<(bool suppress, int recentCount, int totalCount, bool assignRole), string>>
         AddAsync(ulong userId, DiscordUser issuer, string reason, string? fullReason = null, bool assignRole = false)
     {
         var roleAlreadyAssigned = false;
@@ -223,7 +224,7 @@ internal static partial class Warnings
         }
 
         if (cooldown && (roleAlreadyAssigned || !assignRole))
-            return Result.Failure<(bool, int, int, bool)>().WithMessage("Duplicate warning cooldown");
+            return Result.Err("Duplicate warning cooldown");
 
         try
         {
@@ -250,16 +251,16 @@ internal static partial class Warnings
             var recentCount = wdb.Warning.Count(w => w.DiscordId == userId && !w.Retracted && w.Timestamp > threshold);
             roleAlreadyAssigned |= assignRole;
             if (recentCount < 4)
-                return Result.Success((false, recentCount, totalCount, roleAlreadyAssigned));
+                return Result.Ok((false, recentCount, totalCount, roleAlreadyAssigned));
 
             Config.Log.Debug("Suicide behavior detected, not spamming with warning responses");
-            return Result.Success((true, recentCount, totalCount, roleAlreadyAssigned));
+            return Result.Ok((true, recentCount, totalCount, roleAlreadyAssigned));
         }
         catch (Exception e)
         {
             const string msg = "Couldn't save the warning";
             Config.Log.Error(e, msg);
-            return Result.Failure<(bool, int, int, bool)>().WithMessage(msg);
+            return Result.Err(msg);
         }
     }
 
@@ -317,30 +318,31 @@ internal static partial class Warnings
             var addRole = modalResult.Result.Values.TryGetValue("add_role", out var item)
                           && item is CheckboxModalSubmission { Value: true };
             var result = await AddAsync(user.Id, ctx.User, reason, message?.Content.Sanitize(), addRole).ConfigureAwait(false);
-            if (result.IsFailure())
+            switch (result)
             {
-                var response = new DiscordInteractionResponseBuilder()
-                    .WithContent($"{Config.Reactions.Failure} {result.Message ?? "Couldn't save the warning, please try again"}")
-                    .AsEphemeral();
-                await interaction.EditOriginalResponseAsync(new(response)).ConfigureAwait(false);
-                return;
+                case Err<string>{Error: var err}:
+                    var response = new DiscordInteractionResponseBuilder()
+                        .WithContent($"{Config.Reactions.Failure} {err}")
+                        .AsEphemeral();
+                    await interaction.EditOriginalResponseAsync(new(response)).ConfigureAwait(false);
+                    break;
+                case Ok<(bool suppress, int recentCount, int totalCount, bool assignRole)> {Value: var ok}:
+                    var (suppress, recent, total, assignRole) = ok;
+                    if (assignRole)
+                        await user.AddRoleAsync(Config.WarnRoleId, ctx.Client, ctx.Guild, reason).ConfigureAwait(false);
+                    if (!suppress)
+                    {
+                        var userMsgContent = await GetDefaultWarningMessageAsync(ctx.Client, user, reason, recent, total, ctx.User).ConfigureAwait(false);
+                        var userMsg = new DiscordMessageBuilder()
+                            .WithContent(userMsgContent)
+                            .AddMention(new UserMention(user.Id));
+                        if (message is not null)
+                            userMsg.WithReply(message.Id, mention: true);
+                        await ctx.Channel.SendMessageAsync(userMsg).ConfigureAwait(false);
+                    }
+                    await ListUserWarningsAsync(ctx.Client, interaction, user.Id, user.Username.Sanitize()).ConfigureAwait(false);
+                    break;
             }
-
-            var(suppress, recent, total, assignRole) = result.Data;
-            if (assignRole)
-                await user.AddRoleAsync(Config.WarnRoleId, ctx.Client, ctx.Guild, reason).ConfigureAwait(false);
-            if (!suppress)
-            {
-                var userMsgContent = await GetDefaultWarningMessageAsync(ctx.Client, user, reason, recent, total, ctx.User).ConfigureAwait(false);
-                var userMsg = new DiscordMessageBuilder()
-                    .WithContent(userMsgContent)
-                    .AddMention(new UserMention(user.Id));
-                if (message is not null)
-                    userMsg.WithReply(message.Id, mention: true);
-                await ctx.Channel.SendMessageAsync(userMsg).ConfigureAwait(false);
-            }
-            await ListUserWarningsAsync(ctx.Client, interaction, user.Id, user.Username.Sanitize()).ConfigureAwait(false);
-
         }
         catch (Exception e)
         {

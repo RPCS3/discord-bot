@@ -1,7 +1,6 @@
 ﻿using System.IO;
 using System.IO.Compression;
 using System.IO.Pipelines;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
 
@@ -16,18 +15,18 @@ internal sealed class GzipHandler: IArchiveHandler
     public long LogSize { get; private set; }
     public long SourcePosition { get; private set; }
 
-    public Result CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
+    public Result<Error> CanHandle(string fileName, int fileSize, ReadOnlySpan<byte> header)
     {
         isTarGz = fileName.EndsWith(".tar.gz", StringComparison.OrdinalIgnoreCase);
         if (header.Length >= Header.Length)
         {
             if (header[..Header.Length].SequenceEqual(Header))
-                return Result.Success();
+                return Result.Ok();
         }
         else if (fileName.EndsWith(".log.gz", StringComparison.OrdinalIgnoreCase)
                  && !fileName.Contains("tty.log", StringComparison.OrdinalIgnoreCase))
-            return Result.Success();
-        return Result.Failure();
+            return Result.Ok();
+        return Result.Err<Error>();
     }
 
     public async Task FillPipeAsync(Stream sourceStream, PipeWriter writer, CancellationToken cancellationToken)

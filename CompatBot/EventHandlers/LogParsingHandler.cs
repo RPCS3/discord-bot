@@ -14,7 +14,6 @@ using CompatBot.EventHandlers.LogParsing.SourceHandlers;
 using CompatBot.Utils.Extensions;
 using CompatBot.Utils.ResultFormatters;
 using Microsoft.Extensions.Caching.Memory;
-using ResultNet;
 
 namespace CompatBot.EventHandlers;
 
@@ -55,17 +54,6 @@ public static class LogParsingHandler
         var message = args.Message;
         if (message.Author.IsBotSafeCheck())
             return Task.CompletedTask;
-        
-        /*
-        if (!args.Channel.IsPrivate
-            && !Config.Moderation.LogParsingChannels.Contains(args.Channel.Id))
-            return Task.CompletedTask;
-
-        if (!string.IsNullOrEmpty(message.Content)
-            && (message.Content.StartsWith(Config.CommandPrefix)
-                || message.Content.StartsWith(Config.AutoRemoveCommandPrefix)))
-            return Task.CompletedTask;
-        */
 
         var isSpamChannel = args.Channel.IsSpamChannel();
         var isHelpChannel = args.Channel.IsHelpChannel();
@@ -89,15 +77,40 @@ public static class LogParsingHandler
                 .ToAsyncEnumerable()
                 .Select(async (ISourceHandler h, CancellationToken _) => await h.FindHandlerAsync(message, ArchiveHandlers).ConfigureAwait(false))
                 .ToList();
-            using var source = possibleHandlers.FirstOrDefault(h => h.IsSuccess())?.Data;
-            var fail = possibleHandlers.FirstOrDefault(h => h is { Code.Length: > 0 })
-                       ?? possibleHandlers.FirstOrDefault(h => h is { Message.Length: > 0 });
+            ISource? source = null;
+            Error? failWithCode = null;
+            Error? failWithMessage = null;
             foreach (var h in possibleHandlers)
             {
-                if (ReferenceEquals(h.Data, source))
+                switch (h)
+                {
+                    case Ok<ISource>{Value: var src} when source is null:
+                    {
+                        source = src;
+                        break;
+                    }
+                    case Err<Error>{Error: {Code.Length: >0} errC} when failWithCode is null:
+                    {
+                        failWithCode = errC;
+                        break;
+                    }
+                    case Err<Error>{Error: {Message.Length: >0} errM} when failWithMessage is null:
+                    {
+                        failWithMessage = errM;
+                        break;
+                    }
+                }
+            }
+            var fail = failWithCode ?? failWithMessage;
+            foreach (var h in possibleHandlers)
+            {
+                if (h is not Ok<ISource>{Value: var src})
                     continue;
                 
-                h.Data?.Dispose();
+                if (ReferenceEquals(src, source))
+                    continue;
+                
+                src.Dispose();
             }
                 
             var isSpamChannel = channel.IsSpamChannel();
@@ -251,9 +264,9 @@ public static class LogParsingHandler
                                             true
                                         );
                                         await message.Author.AddRoleAsync(Config.WarnRoleId, client, message.Channel?.Guild, reason).ConfigureAwait(false);
-                                        if (warnSaveResult.IsSuccess() && !warnSaveResult.Data.suppress)
+                                        if (warnSaveResult is Ok<(bool suppress, int recentCount, int totalCount, bool assignRole)>{Value: {suppress: false} warn})
                                         {
-                                            var (_, recent, total, _) = warnSaveResult.Data;
+                                            var (_, recent, total, _) = warn;
                                             var content = await Warnings.GetDefaultWarningMessageAsync(client, message.Author, reason, recent, total, client.CurrentUser).ConfigureAwait(false);
                                             var msg = new DiscordMessageBuilder()
                                                 .WithContent(content)
@@ -331,7 +344,7 @@ public static class LogParsingHandler
                         Config.Log.Debug($"<<<<<<< {message.Id % 100} Finished parsing in {startTime.Elapsed}");
                 }
             }
-            if (fail is { Code: "executable"} && !await message.Author.IsWhitelistedAsync(client, message.Channel?.Guild).ConfigureAwait(false))
+            if (fail is {Code: "executable"} f && !await message.Author.IsWhitelistedAsync(client, message.Channel?.Guild).ConfigureAwait(false))
             {
                 await ContentFilter.PerformFilterActions(
                     client,
@@ -339,7 +352,7 @@ public static class LogParsingHandler
                     new()
                     {
                         Id = -1,
-                        String = fail.Code,
+                        String = f.Code,
                         Context = FilterContext.Chat,
                         Actions = FilterAction.RemoveContent | FilterAction.SendMessage | FilterAction.Kick,
                         CustomMessage = "Uploading executable files is not allowed",

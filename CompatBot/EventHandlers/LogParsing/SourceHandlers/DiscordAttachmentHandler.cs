@@ -1,13 +1,12 @@
 ﻿using System.IO.Pipelines;
 using System.Net.Http;
 using CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.SourceHandlers;
 
 internal sealed class DiscordAttachmentHandler : BaseSourceHandler
 {
-    public override async Task<Result<ISource>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
+    public override async Task<Result<ISource, Error>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
     {
         using var client = HttpClientFactory.Create();
         foreach (var attachment in message.Attachments.OrderBy(a => a.FileSize))
@@ -26,10 +25,10 @@ internal sealed class DiscordAttachmentHandler : BaseSourceHandler
                     foreach (var handler in handlers)
                     {
                         var result = handler.CanHandle(attachment.FileName, attachment.FileSize, buf.AsSpan(0, read));
-                        if (result.IsSuccess())
-                            return Result.Success<ISource>(new DiscordAttachmentSource(attachment, handler, attachment.FileName, attachment.FileSize));
-                        else if (result is {Code.Length: >0} or {Message.Length: >0} )
-                            return result.Cast<ISource>();
+                        if (result is Ok)
+                            return Result.Ok<ISource>(new DiscordAttachmentSource(attachment, handler, attachment.FileName, attachment.FileSize));
+                        else if (result is Err<Error> {Error: {Message.Length: >0} or {Code.Length: >0}} err)
+                            return err;
                     }
                 }
                 finally
@@ -42,7 +41,7 @@ internal sealed class DiscordAttachmentHandler : BaseSourceHandler
                 Config.Log.Error(e, "Error sniffing the rar content");
             }
         }
-        return Result.Failure<ISource>();
+        return Result.Err<Error>();
     }
 
     private sealed class DiscordAttachmentSource : ISource

@@ -2,7 +2,6 @@
 using System.Text.RegularExpressions;
 using CG.Web.MegaApiClient;
 using CompatBot.EventHandlers.LogParsing.ArchiveHandlers;
-using ResultNet;
 
 namespace CompatBot.EventHandlers.LogParsing.SourceHandlers;
 
@@ -14,14 +13,14 @@ internal sealed partial class MegaHandler : BaseSourceHandler
     private static partial Regex ExternalLink();
     private static readonly IProgress<double> Doodad = new Progress<double>(_ => { });
 
-    public override async Task<Result<ISource>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
+    public override async Task<Result<ISource, Error>> FindHandlerAsync(DiscordMessage message, ICollection<IArchiveHandler> handlers)
     {
         if (message.Content is not {Length: >0})
-            return Result.Failure<ISource>();
+            return Result.Err<Error>();
 
         var matches = ExternalLink().Matches(message.Content);
         if (matches is [])
-            return Result.Failure<ISource>();
+            return Result.Err<Error>();
 
         var client = new MegaApiClient();
         await client.LoginAnonymousAsync();
@@ -45,10 +44,10 @@ internal sealed partial class MegaHandler : BaseSourceHandler
                     foreach (var handler in handlers)
                     {
                         var result = handler.CanHandle(node.Name, (int)node.Size, buf.AsSpan(0, read));
-                        if (result.IsSuccess())
-                            return Result.Success<ISource>(new MegaSource(client, uri, node, handler));
-                        else if (result is {Code.Length: >0} or {Message.Length: >0} )
-                            return result.Cast<ISource>();
+                        if (result is Ok)
+                            return Result.Ok<ISource>(new MegaSource(client, uri, node, handler));
+                        else if (result is Err<Error>{Error: {Code.Length: >0} or {Message.Length: >0}} err)
+                            return err;
                     }
                 }
                 finally
@@ -61,7 +60,7 @@ internal sealed partial class MegaHandler : BaseSourceHandler
                 Config.Log.Warn(e, $"Error sniffing {m.Groups["mega_link"].Value}");
             }
         }
-        return Result.Failure<ISource>();
+        return Result.Err<Error>();
     }
 
     private sealed class MegaSource : ISource
