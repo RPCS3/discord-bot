@@ -293,14 +293,21 @@ internal sealed partial class ContentFilters
         //[Description("Actions performed by the filter (default is Remove, and Warn with Message)"), VariadicArgument(6, 0)]IReadOnlyList<FilterAction> action,
         [Description("Actions performed by the filter (default is Remove, and Warn with Message)"), SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
         int action = 0,
-        [Description("Validation regex (use https://regex101.com to test)")]
+        [Description("Validation regex (use https://regex101.com to test, `-` to remove)")]
         string? validation = null,
-        [Description("Custom message to send if `M`essage action was enabled (default is the piracy warning)")]
+        [Description("Custom message to send if `M`essage action was enabled (`-` to remove)")]
         string? message = null,
-        [Description("Explanation to send if `E`xplain action was enabled"), SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
+        [Description("Explanation to send if `E`xplain action was enabled (`-` to remove)"), SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
         string? explanation = null 
     )
     {
+        if (validation is "\"\"" or "-")
+            validation = null;
+        if (message is "\"\"" or "-")
+            message = null;
+        if (explanation is "\"\"" or "-")
+            explanation = null;
+        
         var ephemeral = !ctx.Channel.IsPrivate;
         if (validation is { Length: > 0 })
         {
