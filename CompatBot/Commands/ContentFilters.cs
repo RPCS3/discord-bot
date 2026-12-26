@@ -2,6 +2,7 @@
 using System.Text.RegularExpressions;
 using CompatApiClient.Utils;
 using CompatBot.Commands.AutoCompleteProviders;
+using CompatBot.Commands.AutoCompleteProviders.EnumConverters;
 using CompatBot.Commands.ChoiceProviders;
 using CompatBot.Database;
 using CompatBot.Database.Providers;
@@ -50,7 +51,7 @@ internal sealed partial class ContentFilters
         foreach (var t in nonUniqueTriggers)
         {
             var duplicateFilters = filters.Where(ps => ps.String.Equals(t, StringComparison.InvariantCultureIgnoreCase)).ToList();
-            foreach (FilterContext fctx in FilterActionExtensions.ActionFlagValues)
+            foreach (FilterContext fctx in FilterActionConverter.EnumFlagValues)
             {
                 if (duplicateFilters.Count(f => (f.Context & fctx) == fctx) > 1)
                 {
@@ -78,7 +79,7 @@ internal sealed partial class ContentFilters
             );
         }
         var result = new StringBuilder(table.ToString(false)).AppendLine()
-            .AppendLine(FilterActionExtensions.GetLegend(""));
+            .AppendLine(EnumFlagsExtensions.GetLegend<FilterAction, FilterActionConverter>(""));
         await using var output = Config.MemoryStreamManager.GetStream();
         //await using (var gzip = new GZipStream(output, CompressionLevel.Optimal, true))
         await using (var writer = new StreamWriter(output, leaveOpen: true))
@@ -96,17 +97,18 @@ internal sealed partial class ContentFilters
         SlashCommandContext ctx,
         [Description("A plain string to match"), MinMaxLength(minLength: 2)]
         string trigger,
-        //[Description("Context where filter is active (default is Chat and Logs)"), VariadicArgument(2, 0)]IReadOnlyList<FilterContext> context, // todo: use this when variadic bugs are fixed
-        [Description("Context where filter is active (default is Chat and Logs)"), SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
+        [Description("Context where filter is active (default is Chat and Logs)")]
         int context = 0,
-        //[Description("Actions performed by the filter (default is Remove, and Warn with Message)"), VariadicArgument(6, 0)]IReadOnlyList<FilterAction> action,
-        [Description("Actions performed by the filter (default is Remove, and Warn with Message)"), SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
+        [Description("Actions performed by the filter (default is Remove, and Warn with Message)")]
         int action = 0,
         [Description("Validation regex (use https://regex101.com to test)")]
         string? validation = null,
         [Description("Custom message to send if `M`essage action was enabled (default is the piracy warning)")]
         string? message = null,
-        [Description("Explanation to send if `E`xplain action was enabled"), SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
+        [Description("Explanation to send if `E`xplain action was enabled")]
         string? explanation = null 
     )
     {
@@ -284,17 +286,18 @@ internal sealed partial class ContentFilters
         int id,
         [Description("A plain string to match"), MinMaxLength(minLength: 2)]
         string? trigger = null,
-        //[Description("Context where filter is active (default is Chat and Logs)"), VariadicArgument(2, 0)]IReadOnlyList<FilterContext> context, // todo: use this when variadic bugs are fixed
-        [Description("Context where filter is active (default is Chat and Logs)"), SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<FilterContextAutoCompleteProvider>]
+        [Description("Context where filter is active (default is Chat and Logs)")]
         int context = 0,
-        //[Description("Actions performed by the filter (default is Remove, and Warn with Message)"), VariadicArgument(6, 0)]IReadOnlyList<FilterAction> action,
-        [Description("Actions performed by the filter (default is Remove, and Warn with Message)"), SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<FilterActionAutoCompleteProvider>]
+        [Description("Actions performed by the filter (default is Remove, and Warn with Message)")]
         int action = 0,
         [Description("Validation regex (use https://regex101.com to test, `-` to remove)")]
         string? validation = null,
         [Description("Custom message to send if `M`essage action was enabled (`-` to remove)")]
         string? message = null,
-        [Description("Explanation to send if `E`xplain action was enabled (`-` to remove)"), SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
+        [SlashAutoCompleteProvider<ExplainAutoCompleteProvider>]
+        [Description("Explanation to send if `E`xplain action was enabled (`-` to remove)")]
         string? explanation = null 
     )
     {
@@ -385,7 +388,9 @@ internal sealed partial class ContentFilters
     [Description("Show the details of an existing content filter")]
     public static async ValueTask ViewById(
         SlashCommandContext ctx,
-        [Description("Filter ID"), SlashAutoCompleteProvider<ContentFilterAutoCompleteProvider>] int id
+        [SlashAutoCompleteProvider<ContentFilterAutoCompleteProvider>]
+        [Description("Filter ID")]
+        int id
     )
     {
         var ephemeral = !ctx.Channel.IsPrivate;
@@ -407,7 +412,9 @@ internal sealed partial class ContentFilters
     [Description("Remove a content filter")]
     public static async ValueTask Remove(
         SlashCommandContext ctx,
-        [Description("Filter to remove"), SlashAutoCompleteProvider<ContentFilterAutoCompleteProvider>]int id
+        [SlashAutoCompleteProvider<ContentFilterAutoCompleteProvider>]
+        [Description("Filter to remove")]
+        int id
     )
     {
         var ephemeral = !ctx.Channel.IsPrivate;
