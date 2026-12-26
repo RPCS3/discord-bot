@@ -1,6 +1,7 @@
 ﻿using System.Text.RegularExpressions;
 using CompatApiClient.Utils;
 using CompatBot.Commands;
+using CompatBot.Commands.AutoCompleteProviders.EnumConverters;
 using CompatBot.EventHandlers;
 using CompatBot.Utils.Extensions;
 using Microsoft.EntityFrameworkCore;
@@ -281,7 +282,7 @@ internal static class ContentFilter
         }
 
         var actionList = "";
-        foreach (FilterAction fa in FilterActionExtensions.ActionFlagValues)
+        foreach (FilterAction fa in FilterActionConverter.EnumFlagValues)
         {
             if (trigger.Actions.HasFlag(fa) && !ignoreFlags.HasFlag(fa))
                 actionList += $"{(completedActions.Contains(fa) ? "✅" : "❌")} {fa} ";
