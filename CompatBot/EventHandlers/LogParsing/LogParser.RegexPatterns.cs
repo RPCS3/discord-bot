@@ -212,6 +212,10 @@ internal partial class LogParser
 
     [GeneratedRegex("Renderer: (?<audio_backend>[^\r\n]*?)\r?$", DefaultOptions)]
     private static partial Regex AudioBackend();
+    [GeneratedRegex("Audio Format: (?<audio_input_channels>[^\r\n]*?)\r?$", DefaultOptions)]
+    private static partial Regex AudioInputChannels();
+    [GeneratedRegex("Audio Channel Layout: (?<audio_output_channels>[^\r\n]*?)\r?$", DefaultOptions)]
+    private static partial Regex AudioOutputChannels();
     [GeneratedRegex("Downmix to Stereo: (?<audio_stereo>[^\r\n]*?)\r?$", DefaultOptions)]
     private static partial Regex DownmixToStereo();
     [GeneratedRegex("Master Volume: (?<audio_volume>[^\r\n]*?)\r?$", DefaultOptions)]
@@ -347,12 +351,16 @@ internal partial class LogParser
     private static partial Regex FailedToBindGamepad();
     [GeneratedRegex(@"Input: (?<pad_handler>.*?) device .+ connected\r?$", DefaultOptions)]
     private static partial Regex InputDeviceConnected();
+    [GeneratedRegex(@"SpatialAudio: (?<wsa_init_error>.+failed\s*\((?<wsa_error_code>0x.+)\)[^\r\n]*)\r?$", DefaultOptions)]
+    private static partial Regex WsaFailed();
     [GeneratedRegex(@"XAudio2Thread\s*: (?<xaudio_init_error>.+failed\s*\((?<xaudio_error_code>0x.+)\)[^\r\n]*)\r?$", DefaultOptions)]
     private static partial Regex XAudio2Thread();
     [GeneratedRegex(@"XAudio2Backend\s*: (?<xaudio_init_error>.+failed\s*\((?<xaudio_error_code>0x.+)\)[^\r\n]*)\r?$", DefaultOptions)]
     private static partial Regex CellAudioThread();
     [GeneratedRegex(@"Audio renderer (?<audio_backend_init_error>.+) could not be initialized\r?$", DefaultOptions)]
     private static partial Regex AudioBackendFailed();
+    [GeneratedRegex(@"Selected channel layout: (?<wsa_type>\w+)( (?<wsa_channels>(\d|\.)+))?, supported layout limits: (?<wsa_max_channels>(\d|\.)+),.+\r?$", DefaultOptions)]
+    private static partial Regex SpatialAudioInputLayout();
     [GeneratedRegex(@"PPU executable hash: PPU-(?<ppu_patch>\w+( \(<-\s*\d+\))?).*?$", DefaultOptions)]
     private static partial Regex PpuHash();
     [GeneratedRegex(@"OVL executable hash: OVL-(?<ovl_patch>\w+( \(<-\s*\d+\))?).*?$", DefaultOptions)]

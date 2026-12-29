@@ -479,10 +479,10 @@ internal static partial class LogParserResult
         if (discAsPkg)
             notes.Add("ℹ️ Disc game installed as a PKG ");
 
-        if (!string.IsNullOrEmpty(items["native_ui_input"]))
+        if (items["native_ui_input"] is {Length: >0})
             notes.Add("⚠️ Pad initialization problem detected; try disabling `Native UI`");
-        if (!string.IsNullOrEmpty(items["xaudio_init_error"]))
-            notes.Add("❌ XAudio initialization failed; make sure you have a working audio output device");
+        if ((items["xaudio_init_error"] ?? items["wsa_init_erro"]) is {Length: >0})
+            notes.Add("❌ Audio initialization failed; make sure you have a working audio output device");
         else if (items["audio_backend_init_error"] is string audioBackend) 
             notes.Add($"⚠️ {audioBackend} initialization failed; make sure you have a working audio output device");
 
