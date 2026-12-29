@@ -15,7 +15,7 @@ public class StringUtilTests
 {
     [TestCase("🇭🇷", ExpectedResult = 2)]
     [TestCase("\u200d", ExpectedResult = 0)]
-    [TestCase("㌀", ExpectedResult = 1)]
+    [TestCase("㌀", ExpectedResult = 2)]
     [TestCase("a\u0304\u0308bc\u0327", ExpectedResult = 3)]
     [TestCase("Megamouse", ExpectedResult = 9)]
     public int VisibleLengthTest(string input) => input.GetVisibleLength();

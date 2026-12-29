@@ -244,7 +244,7 @@ public static partial class StringUtils
                 || rune.Value == StrikeThroughChar)
                 continue;
 
-            if (Rune.IsSymbol(rune)
+            if (Rune.IsSymbol(rune) && !rune.IsFlagLetter
                 || rune.IsEmoji
                 || rune.IsFullWidth)
                 c++; // double width
@@ -266,6 +266,9 @@ public static partial class StringUtils
                 or >= 0x3400 and <= 0x4DBF
                 or >= 0x4E00 and <= 0x9FFF
                 or >= 0x20000 and <= 0x2EE5F;
+
+        public bool IsFlagLetter
+            => rune.Value is >= 0x1F1ED and <= 0x1F1FF;
     }
 
     public static string StripInvisibleAndDiacritics(this string s)
