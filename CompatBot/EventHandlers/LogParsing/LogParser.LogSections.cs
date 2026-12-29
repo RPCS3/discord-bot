@@ -151,6 +151,8 @@ internal partial class LogParser
             Extractors = new()
             {
                 ["Renderer:"] = AudioBackend(),
+                ["Audio Format:"] = AudioInputChannels(),
+                ["Audio Channel Layout:"] = AudioOutputChannels(),
                 ["Downmix to Stereo:"] = DownmixToStereo(),
                 ["Master Volume:"] = MasterVolume(),
                 ["Enable Buffering:"] = AudioBuffering(),
@@ -231,8 +233,10 @@ internal partial class LogParser
                 ["Input:"] = InputDeviceConnected(),
                 ["Loading input configuration:"] = CustomInputConfig(),
                 ["XAudio2Thread"] = XAudio2Thread(),
+                ["SpatialAudio:"] = WsaFailed(),
                 ["cellAudio Thread"] = CellAudioThread(),
                 ["using a Null renderer instead"] = AudioBackendFailed(),
+                ["Selected channel layout:"] = SpatialAudioInputLayout(),
                 ["PPU executable hash:"] = PpuHash(),
                 ["OVL executable hash:"] = OvlHash(),
                 ["SPU executable hash:"] = SpuHash(),

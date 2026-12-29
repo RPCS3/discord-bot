@@ -523,11 +523,22 @@ internal static partial class LogParserResult
             {
                 if (items["os_type"] is "Windows" or "Linux"
                     && !audioBackend.Equals("Cubeb", StringComparison.OrdinalIgnoreCase)
-                    && !audioBackend.Equals("XAudio2", StringComparison.OrdinalIgnoreCase))
+                    && !audioBackend.Equals("XAudio2", StringComparison.OrdinalIgnoreCase)
+                    && !audioBackend.Equals("Windows Spatial Audio", StringComparison.OrdinalIgnoreCase))
                     notes.Add("⚠️ Please use `Cubeb` as the audio backend");
             }
             if (audioBackend.Equals("null", StringComparison.OrdinalIgnoreCase))
                 notes.Add("⚠️ `Audio backend` is set to `null`");
+        }
+
+        if (items["audio_backend"] is "Windows Spatial Audio")
+        {
+            if (items["audio_input_channels"] is not "Automatic")
+                notes.Add("⚠️ `Audio Format` should be set to `Automatic` for best experience");
+            if (items["audio_output_channels"] is not "Automatic")
+                notes.Add("⚠️ `Audio Output Format` should be set to `Auto` for best experience");
+            if (items["wsa_type"] is "stereo")
+                notes.Add("❔ `Windows Spatial Audio` is only recommended for surround sound content");
         }
 
         if (int.TryParse(items["audio_volume"], out var audioVolume))
