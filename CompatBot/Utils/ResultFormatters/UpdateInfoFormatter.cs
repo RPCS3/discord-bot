@@ -208,6 +208,9 @@ internal static class UpdateInfoFormatter
             "Ruipin" => null,
             "rajkosto" => null,
             "dio-gh" => null,
+            "WalterKruger" => null,
+            "FlexBy420" => null,
+            "Ninetime" => null,
             */
             _ => null,
 #endif
