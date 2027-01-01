@@ -166,6 +166,7 @@ internal static class HwInfoProvider
             "Windows" => OsType.Windows,
             "Linux" => OsType.Linux,
             "MacOS" => OsType.MacOs,
+            "PS5" => OsType.Ps5,
             "" => OsType.Unknown,
             null => OsType.Unknown,
             _ => OsType.Bsd,
@@ -178,6 +179,7 @@ internal static class HwInfoProvider
             OsType.Linux => items["os_linux_version"],
             OsType.MacOs => items["os_mac_version"],
             OsType.Bsd => items["os_linux_version"],
+            OsType.Ps5 => items["os_ps5_version"],
             _ => null
         };
 }

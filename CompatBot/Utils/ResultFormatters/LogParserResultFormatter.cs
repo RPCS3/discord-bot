@@ -25,7 +25,10 @@ internal static partial class LogParserResult
     // RPCS3 v0.0.5-7104-a19113025 Alpha | HEAD
     // RPCS3 v0.0.5-42b4ce13a Alpha | minor
     // RPCS3 v0.0.18-local_build Alpha | local_build
-    [GeneratedRegex(@"RPCS3 v(?<version_string>(?<version>(\d|\.)+)(-(?<build>(\d|\.)+))?-(?<commit>([0-9a-z_]+|unknown)( \S+)??))( (?<stage>\w+))?( \| (?<branch>[^|\r\n]+))?( \| Firmware version: (?<fw_version_installed>[^|\r\n]+))?( \| (?<unknown>.*))?\r?$", DefaultSingleLine)]
+    // RPCS3 v0.0.42-local_build Alpha | local_build | local_build (PS5)
+    // RPCS3 v0.0.44-20800-98231e44 Alpha | master
+    // RPCS3 v0.0.44-76d3e920 Alpha | feature/windows_spatial_audio | local_build
+    [GeneratedRegex(@"RPCS3 v(?<version_string>(?<version>(\d|\.)+)(-(?<build>(\d|\.)+))?-(?<commit>([0-9a-z_]+|unknown)( \S+)??))( (?<stage>\w+))?( \| (?<branch>[^|\r\n]+))?( \| (?<local_build>local_build( \((?<local_build_target>\S+)\))?))?( \| Firmware version: (?<fw_version_installed>[^|\r\n]+))?( \| (?<unknown>.*))?\r?$", DefaultSingleLine)]
     private static partial Regex BuildInfoInLog();
     [GeneratedRegex(@"(\d{1,2}(th|rd|nd|st) Gen)?(?<cpu_model>[^|@]+?)\s*(((CPU\s*)?@\s*(?<cpu_speed>.+)\s*GHz\s*)|((APU with|((with|w/) )?Radeon|R\d, \d+ Compute) [^|]+)|((\w+[\- ]Core )?Processor))?\s* \| (?<thread_count>\d+) Threads \| (?<memory_amount>[0-9\.\,]+) GiB RAM( \| TSC: (?<tsc>\S+))?( \| (?<cpu_extensions>.*?))?\r?$", DefaultSingleLine)]
     private static partial Regex CpuInfoInLog();
@@ -904,17 +907,19 @@ internal static partial class LogParserResult
         if (string.IsNullOrEmpty(result))
             return null;
 
-        if (gpu.Contains("Radeon", StringComparison.InvariantCultureIgnoreCase) ||
-            gpu.Contains("AMD", StringComparison.InvariantCultureIgnoreCase) ||
-            gpu.Contains("ATI ", StringComparison.InvariantCultureIgnoreCase))
+        if (gpu.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
+            || gpu.Contains("AMD", StringComparison.OrdinalIgnoreCase)
+            || gpu.Contains("ATI", StringComparison.OrdinalIgnoreCase)
+            || gpu.Contains("RADV ", StringComparison.OrdinalIgnoreCase)
+            || gpu.Contains("NAVI", StringComparison.OrdinalIgnoreCase))
         {
-            if (gpu.Contains("RADV", StringComparison.InvariantCultureIgnoreCase))
+            if (gpu.Contains("RADV", StringComparison.OrdinalIgnoreCase))
                 return result;
 
             return AmdDriverVersionProvider.GetFromVulkanAsync(result).ConfigureAwait(false).GetAwaiter().GetResult();
         }
 
-        if (gpu.Contains("Intel", StringComparison.InvariantCultureIgnoreCase)
+        if (gpu.Contains("Intel", StringComparison.OrdinalIgnoreCase)
             && Version.TryParse(result, out var ver)
             && ver is { Minor: > 400, Build: >= 0 })
         {
@@ -1185,7 +1190,9 @@ internal static partial class LogParserResult
     internal static bool IsAmd(string gpuInfo)
         => gpuInfo.Contains("Radeon", StringComparison.OrdinalIgnoreCase)
            || gpuInfo.Contains("AMD", StringComparison.OrdinalIgnoreCase)
-           || gpuInfo.Contains("ATI ", StringComparison.OrdinalIgnoreCase);
+           || gpuInfo.Contains("ATI ", StringComparison.OrdinalIgnoreCase)
+           || gpuInfo.Contains("RADV", StringComparison.OrdinalIgnoreCase)
+           || gpuInfo.Contains("NAVI", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsNvidia(string gpuInfo)
         => gpuInfo.Contains("GeForce", StringComparison.OrdinalIgnoreCase)

@@ -103,6 +103,7 @@ internal enum OsType : byte
     Linux = 2,
     MacOs = 3,
     Bsd = 4,
+    Ps5 = 5,
 }
 
 internal class HwInfo
