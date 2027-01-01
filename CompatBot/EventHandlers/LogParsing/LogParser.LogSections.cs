@@ -369,7 +369,7 @@ internal partial class LogParser
         Copy(
             "build_and_specs", "fw_version_installed",
             "log_start_timestamp", "hw_id",
-            "os_type", "posix_name", "posix_release",
+            "os_type", "posix_name", "posix_release", "ps5_firmware",
             "os_version_major", "os_version_minor", "os_version_build", "os_service_pack", "os_compat_mode",
             "os_version_string",
             "first_unicode_dot",

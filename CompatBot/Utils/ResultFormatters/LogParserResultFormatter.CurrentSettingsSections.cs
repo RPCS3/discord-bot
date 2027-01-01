@@ -39,11 +39,15 @@ internal static partial class LogParserResult
             items["build_version"] = buildInfo.Groups["version"].Value.Trim();
             items["build_number"] = buildInfo.Groups["build"].Value.Trim();
             items["build_full_version"] = $"{items["build_version"]}.{items["build_number"]}";
-            items["build_commit"] = buildInfo.Groups["commit"].Value.Trim();
+            if (buildInfo.Groups["commit"].Value.Trim() is var v and not "local_build")
+                items["build_commit"] = v;
             items["build_branch"] = buildInfo.Groups["branch"].Value.Trim();
             items["build_unknown"] = buildInfo.Groups["unknown"].Value.Trim();
-            var fwVersion = buildInfo.Groups["fw_version_installed"].Value;
-            if (!string.IsNullOrEmpty(fwVersion))
+            if (buildInfo.Groups["local_build"].Value.Trim() is {Length: >0} lbm)
+                items["local_build"] = lbm;
+            if (buildInfo.Groups["local_build_target"].Value.Trim() is {Length: >0} lbt)
+                items["local_build_target"] = lbt;
+            if (buildInfo.Groups["fw_version_installed"].Value is {Length: >0} fwVersion)
                 items["fw_version_installed"] = fwVersion;
         }
         if (cpuInfo.Success)
@@ -61,7 +65,17 @@ internal static partial class LogParserResult
                     '2' => "AMD APU for PlayStation 4 Pro", // DG1201SLF87HW
                     '3' => "AMD APU for PlayStation 4 Pro", // DG1301SML87HY
                     '4' => "AMD APU for PlayStation 4 Slim",// DG1401SNF87ID 
-                    _ => "AMD APU for PlayStation?",
+                    _ => "AMD APU for PlayStation 4 ???",
+                };
+            }
+            if (cpuModel.StartsWith("AMD Eng Sample: 100-")
+                && cpuModel.Split('-') is [_, var partNum, ..])
+            {
+                cpuModel = partNum switch
+                {
+                    "000000189" => "AMD APU for PlayStation 5",     // CXD90060GG
+                    "000000735" => "AMD APU for PlayStation 5 Pro", // CXD90072GG
+                    _ => "AMD APU for PlayStation 5 ???",
                 };
             }
             items["cpu_model"] = cpuModel;
@@ -109,6 +123,13 @@ internal static partial class LogParserResult
                     break;
                 }
             }
+            if (osInfo.Groups["ps5_firmware"].Value is {Length: >0} ps5fw)
+            {
+                items["os_type"] = "PS5";
+                items["os_version"] = ps5fw;
+                if (Version.TryParse(ps5fw, out var ps5fwVer))
+                    items["os_ps5_version"] = $"PS5 v{ps5fwVer.Major}.{ps5fwVer.Minor}.{ps5fwVer.Build:00}";
+            }
         }
         else if (items["os_version_major"] is not null || items["posix_name"] is not null)
         {
@@ -150,6 +171,8 @@ internal static partial class LogParserResult
                     systemInfo += linVer;
                 else if (items["os_bsd_version"] is {Length: >0} bsdVer)
                     systemInfo += bsdVer;
+                else if (items["os_ps5_version"] is string ps5Ver)
+                    systemInfo += ps5Ver;
                 else if (items["os_mac_version"] is string macVer)
                     systemInfo += $"{macVer} {items["os_version"]}";
                 else

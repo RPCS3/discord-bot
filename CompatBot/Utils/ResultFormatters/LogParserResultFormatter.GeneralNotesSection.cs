@@ -531,7 +531,7 @@ internal static partial class LogParserResult
             if (buildBranch == "spu_perf")
                 notes.Add($"😱 `{buildBranch}` build is obsolete, current master build offers at least the same level of performance and includes many additional improvements");
         }
-        if (items["build_unknown"] is "local_build")
+        if (items["build_unknown"] is "local_build" || items["local_build"] is {Length: >0})
         {
             if (items["build_commit"] is { Length: > 0 } commit && commit.Contains("AUR"))
                 notes.Add("❗ Unofficial AUR builds are not supported");
