@@ -201,6 +201,7 @@ internal static class UpdateInfoFormatter
             "RipleyTom" => ":galciv:",
             "Whatcookie" => "🍪",
             "clienthax" => ":gooseknife:",
+            "schm1dtmac" => ":pepehappy:",
             /*
             "VelocityRa" => null,
             "CookiePLMonster" => null,
