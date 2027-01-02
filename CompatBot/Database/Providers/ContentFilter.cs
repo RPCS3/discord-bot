@@ -296,7 +296,9 @@ internal static class ContentFilter
             {
                 var context = triggerContext ?? message.Content;
                 var matchedOn = GetMatchedScope(trigger, context);
-                var truncateContent = trigger.Actions.HasFlag(FilterAction.MuteModQueue) && kicked;
+                var truncateContent = trigger.Actions.HasFlag(FilterAction.MuteModQueue)
+                                      && kicked
+                                      && trigger.Id >= 0;
                 await client.ReportAsync(
                     infraction ?? "🤬 Content filter hit",
                     message,
