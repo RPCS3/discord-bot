@@ -44,6 +44,11 @@ internal static class ContentFilterMonitor
                     && !current.Attachments.Select(a => a.FileSize).SequenceEqual(previous.Attachments.Select(a => a.FileSize))
             ) && !args.Author.IsBotSafeCheck())
         {
+            Config.Log.Debug($"""
+                User bot adding attachments, previous message content:
+                {args.MessageBefore?.Content}
+                """
+            );
             await ContentFilter.PerformFilterActions(
                 c,
                 args.Message,
@@ -55,7 +60,10 @@ internal static class ContentFilterMonitor
                     Actions = FilterAction.RemoveContent | FilterAction.MuteModQueue | FilterAction.Kick,
                 },
                 infraction: "🤖 User bot",
-                triggerContext: "Modifying message attachments as a regular user"
+                triggerContext: $"""
+                    Modifying message attachments as a regular user, previous message content:
+                    {args.MessageBefore?.Content}
+                    """
             ).ConfigureAwait(false);
             return false;
         }
